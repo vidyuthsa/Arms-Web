@@ -3,7 +3,7 @@ import Logo from './Logo.astro';
 const ticks = Array.from({ length: 14 });
 ---
 <header class="nav">
-  <a href="#top" class="brand"><Logo uid="n" /></a>
+  <a href="#top" class="brand"><Logo uid="n" word="arc" /></a>
   <nav><a class="hov" href="#about">About</a><a class="hov" href="#rules">Rules</a><a class="hov" href="#contact">Contact</a></nav>
   <div class="btns"><a class="pill" href="#">Login</a><a class="pill" href="#">Register</a></div>
 </header>
@@ -15,7 +15,7 @@ const ticks = Array.from({ length: 14 });
 <style>
 .nav{position:fixed;top:0;left:0;right:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:34px 5vw;background:linear-gradient(#000a,transparent);opacity:0;pointer-events:none;transition:opacity 1.2s}
 :global(body.ready) .nav{opacity:1;pointer-events:auto}
-.brand{width:150px;transition:filter .3s}
+.brand{width:84px;transition:filter .3s}
 .brand:hover{filter:drop-shadow(0 0 10px #4f8dff)}
 nav{display:flex;gap:4rem;font-size:1rem;letter-spacing:.14em}
 .btns{display:flex;gap:14px;justify-self:end}
@@ -26,7 +26,7 @@ nav{display:flex;gap:4rem;font-size:1rem;letter-spacing:.14em}
 .rail i{display:block;height:1px;width:10px;background:var(--fg);opacity:.6}
 .rail i.long{width:28px;opacity:1}
 .lab{position:absolute;left:48px;top:50%;transform:translateY(-50%);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase}
-@media (max-width:800px){nav{display:none}.nav{grid-template-columns:1fr 1fr}.pill{padding:10px 16px}.brand{width:100px}.rail{display:none}}
+@media (max-width:800px){nav{display:none}.nav{grid-template-columns:1fr 1fr}.pill{padding:10px 16px}.brand{width:64px}.rail{display:none}}
 </style>
 
 <script>
