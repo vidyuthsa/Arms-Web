@@ -1,9 +1,10 @@
 ---
-// ARMS wordmark. A (with arc + star) is the original ARC "A"; R is the ARC "R"; M and S are drawn in the same style.
-// mark=true shows only the A. uid keeps clipPath ids unique when the logo is used more than once.
-const { uid = 'x', mark = false, class: cls = '' } = Astro.props;
+// Wordmark. word="arms" (intro) or word="arc" (nav/footer). mark=true shows only the A.
+// uid keeps clipPath ids unique when the logo is used more than once.
+const { uid = 'x', mark = false, word = 'arms', class: cls = '' } = Astro.props;
+const vb = mark ? '670 400 560 310' : word === 'arc' ? '670 400 1220 310' : '670 400 1600 310';
 ---
-<svg class={`logo ${cls}`} viewBox={mark ? '670 400 560 310' : '670 400 1600 310'} role="img" aria-label={mark ? 'A' : 'ARMS'}>
+<svg class={`logo ${cls}`} viewBox={vb} role="img" aria-label={mark ? 'A' : word.toUpperCase()}>
   <defs>
     <clipPath id={`sc-${uid}`}><polygon points="0,0 358,0 304,68 370,68 370,272 2,272 56,204 -10,204 -10,0" /></clipPath>
   </defs>
@@ -15,8 +16,15 @@ const { uid = 'x', mark = false, class: cls = '' } = Astro.props;
   {!mark && (
     <g class="rms" fill="#f7f6f4">
       <path fill-rule="evenodd" d="M1160 421H1400C1460 421 1498 455 1498 505C1498 560 1465 598 1425 607L1508 685Q1512 692 1503 692H1400Q1390 692 1383 686L1262 566Q1252 556 1250 556V685Q1250 692 1243 692H1237L1160 600ZM1250 493H1385Q1415 495 1415 521Q1415 548 1385 549H1250Z" />
-      <polygon transform="translate(1526 421)" points="0,0 64,0 180,128 296,0 360,0 360,200 298,272 286,272 286,124 180,236 74,124 74,272 62,272 0,200" />
-      <path transform="translate(1900 421)" fill="none" stroke="#f7f6f4" stroke-width="68" clip-path={`url(#sc-${uid})`} d="M380 34H85A51 51 0 0 0 85 136H275A51 51 0 0 1 275 238H-20" />
+      {word === 'arms' && (
+        <>
+          <polygon transform="translate(1526 421)" points="0,0 64,0 180,128 296,0 360,0 360,200 298,272 286,272 286,124 180,236 74,124 74,272 62,272 0,200" />
+          <path transform="translate(1900 421)" fill="none" stroke="#f7f6f4" stroke-width="68" clip-path={`url(#sc-${uid})`} d="M380 34H85A51 51 0 0 0 85 136H275A51 51 0 0 1 275 238H-20" />
+        </>
+      )}
+      {word === 'arc' && (
+        <path d="M1645 420L1862 420Q1872 420 1866 428L1815 492Q1810 497 1802 497L1650 497C1610 497 1588 525 1588 556C1588 590 1612 616 1650 616L1810 616Q1818 616 1823 622L1872 685Q1878 693 1868 693L1650 693C1565 693 1504 632 1504 556C1504 480 1565 420 1645 420Z" />
+      )}
     </g>
   )}
 </svg>
