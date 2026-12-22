@@ -1,0 +1,19 @@
+---
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/rajdhani/700.css';
+import '../styles/global.css';
+import Cursor from '../components/Cursor.astro';
+const { title = 'ARMS | IEEE RAS SCT SBC' } = Astro.props;
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+    <Cursor />
+  </body>
+</html>

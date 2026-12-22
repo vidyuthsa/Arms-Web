@@ -1,0 +1,22 @@
+---
+// ARMS wordmark. A (with arc + star) is the original ARC "A"; R is the ARC "R"; M and S are drawn in the same style.
+// mark=true shows only the A. uid keeps clipPath ids unique when the logo is used more than once.
+const { uid = 'x', mark = false, class: cls = '' } = Astro.props;
+---
+<svg class={`logo ${cls}`} viewBox={mark ? '670 400 560 310' : '670 400 1600 310'} role="img" aria-label={mark ? 'A' : 'ARMS'}>
+  <defs>
+    <clipPath id={`sc-${uid}`}><polygon points="0,0 358,0 304,68 370,68 370,272 2,272 56,204 -10,204 -10,0" /></clipPath>
+  </defs>
+  <g class="a">
+    <path fill="#f7f6f4" d="M688 690 895 428Q901 420 912 420H1000Q1010 420 1016 428L1206 688Q1212 695 1203 692C1150 650 1090 612 1030 600L958 508Q951 500 944 508L872 600C800 612 735 650 690 692Q683 694 688 690Z" />
+    <path fill="#2f6bff" d="M722 690C800 628 880 606 950 606S1100 628 1180 690C1105 655 1030 637 950 637S795 655 722 690Z" />
+    <path class="star" fill="#fff" transform="translate(950 625)" d="M0-70 3-7 21-21 7-3 62 0 7 3 21 21 3 7 0 70-3 7-21 21-7 3-62 0-7-3-21-21-3-7Z" />
+  </g>
+  {!mark && (
+    <g class="rms" fill="#f7f6f4">
+      <path fill-rule="evenodd" d="M1160 421H1400C1460 421 1498 455 1498 505C1498 560 1465 598 1425 607L1508 685Q1512 692 1503 692H1400Q1390 692 1383 686L1262 566Q1252 556 1250 556V685Q1250 692 1243 692H1237L1160 600ZM1250 493H1385Q1415 495 1415 521Q1415 548 1385 549H1250Z" />
+      <polygon transform="translate(1526 421)" points="0,0 64,0 180,128 296,0 360,0 360,200 298,272 286,272 286,124 180,236 74,124 74,272 62,272 0,200" />
+      <path transform="translate(1900 421)" fill="none" stroke="#f7f6f4" stroke-width="68" clip-path={`url(#sc-${uid})`} d="M380 34H85A51 51 0 0 0 85 136H275A51 51 0 0 1 275 238H-20" />
+    </g>
+  )}
+</svg>

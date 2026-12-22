@@ -1,0 +1,16 @@
+---
+import Logo from './Logo.astro';
+---
+<section class="about grid-bg" id="about" data-label="About">
+  <h2 class="outline">ABOUT</h2>
+  <Logo uid="a" mark class="mark" />
+  <p class="hl rv"><span>Robotic arm hackathon of</span><span>IEEE RAS SCT SBC</span><span>Build. Compete. Create.</span></p>
+</section>
+
+<style>
+.about{position:relative;min-height:100svh;padding:16vh 10vw 10vh;overflow:hidden}
+.mark{position:absolute;left:50%;top:52%;width:min(46vw,640px);transform:translate(-50%,-40%);filter:drop-shadow(0 0 40px #1b3a9a55)}
+.hl{position:absolute;right:10vw;top:58%;display:flex;flex-direction:column;align-items:flex-end;font:700 clamp(1.6rem,3.2vw,3rem)/1.35 var(--head);letter-spacing:.04em}
+.hl span{background:#2352c8;padding:0 .35em;margin-top:.2em}
+@media (max-width:800px){.mark{width:80vw;top:42%}.hl{right:6vw;top:auto;bottom:8vh}}
+</style>

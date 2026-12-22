@@ -1,0 +1,10 @@
+{
+  "name": "arms-site",
+  "type": "module",
+  "scripts": { "dev": "astro dev", "build": "astro build", "preview": "astro preview" },
+  "dependencies": {
+    "astro": "^5.13.3",
+    "@fontsource/ibm-plex-mono": "^5.1.0",
+    "@fontsource/rajdhani": "^5.1.0"
+  }
+}

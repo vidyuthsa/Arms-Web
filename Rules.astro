@@ -1,0 +1,19 @@
+---
+// Placeholder rules: replace with the real content.
+const rules = Array.from({ length: 6 }, (_, n) => ({ n: String(n + 1).padStart(2, '0'), t: 'Rule content coming soon.' }));
+---
+<section class="rules grid-bg" id="rules" data-label="Rules">
+  <h2 class="outline">RULES</h2>
+  <ol>
+    {rules.map((r) => <li class="rv"><b>{r.n}</b><span>{r.t}</span></li>)}
+  </ol>
+</section>
+
+<style>
+.rules{min-height:100svh;padding:16vh 10vw 12vh}
+ol{list-style:none;padding:0;margin-top:8vh;max-width:900px}
+li{display:flex;gap:2.5rem;padding:1.6rem 0;border-top:1px solid #ffffff2a;font-size:1.05rem;letter-spacing:.04em;transition:padding-left .35s,background .35s,color .35s}
+li:last-child{border-bottom:1px solid #ffffff2a}
+li b{font-weight:400;color:var(--blue)}
+li:hover{padding-left:1.5rem;background:linear-gradient(90deg,#2352c840,transparent)}
+</style>
