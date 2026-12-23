@@ -5,7 +5,7 @@ const ticks = Array.from({ length: 14 });
 <header class="nav">
   <a href="#top" class="brand"><Logo uid="n" word="arc" /></a>
   <nav><a class="hov" href="#about">About</a><a class="hov" href="#rules">Rules</a><a class="hov" href="#contact">Contact</a></nav>
-  <div class="btns"><a class="pill" href="#">Login</a><a class="pill" href="#">Register</a></div>
+  <div class="btns"><a class="pill" href="#">Login</a></div>
 </header>
 <div class="rail" aria-hidden="true">
   {ticks.map((_, n) => <i class={n % 4 === 0 ? 'long' : ''}></i>)}
