@@ -1,0 +1,68 @@
+<canvas id="trace" aria-hidden="true"></canvas>
+
+<style is:global>
+#trace{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}
+@media (pointer:coarse){#trace{display:none}}
+</style>
+
+<script>
+// 1. Text scramble on links
+const g = 'ABCDEFGHJKLMNPRSTUVWXYZ01#/';
+document.querySelectorAll('a.hov').forEach((a) => {
+  const t = a.textContent;
+  let busy = false;
+  a.addEventListener('pointerenter', () => {
+    if (busy) return;
+    busy = true;
+    let i = 0;
+    const id = setInterval(() => {
+      a.textContent = [...t].map((c, k) => (k < i || c === ' ' ? c : g[(Math.random() * g.length) | 0])).join('');
+      if (i++ >= t.length) { a.textContent = t; busy = false; clearInterval(id); }
+    }, 40);
+  });
+});
+
+// 2. Pointer spotlight (grid sections and rule rows read --mx / --my)
+const sp = document.querySelectorAll('.grid-bg,li');
+addEventListener('pointermove', (e) => sp.forEach((el) => {
+  const r = el.getBoundingClientRect();
+  (el as HTMLElement).style.setProperty('--mx', e.clientX - r.left + 'px');
+  (el as HTMLElement).style.setProperty('--my', e.clientY - r.top + 'px');
+}));
+
+// 3. Circuit-trace trail: right-angle traces with solder pads, snapped to a grid; click sends a signal pulse
+if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+  const c = document.getElementById('trace') as HTMLCanvasElement;
+  const x = c.getContext('2d');
+  const G = 28, LIFE = 1500;
+  const segs: any[] = [], pulses: any[] = [];
+  let last: number[] | null = null, run = false;
+  const size = () => { const d = devicePixelRatio || 1; c.width = innerWidth * d; c.height = innerHeight * d; x.setTransform(d, 0, 0, d, 0, 0); };
+  size(); addEventListener('resize', size);
+  const kick = () => { if (!run) { run = true; requestAnimationFrame(draw); } };
+  addEventListener('pointermove', (e) => {
+    const p = [Math.round(e.clientX / G) * G, Math.round(e.clientY / G) * G];
+    if (last && (p[0] !== last[0] || p[1] !== last[1])) { segs.push({ a: last, b: p, t: performance.now() }); kick(); }
+    last = p;
+  });
+  addEventListener('pointerdown', (e) => { pulses.push({ x: e.clientX, y: e.clientY, t: performance.now() }); kick(); });
+  function draw(now: number) {
+    x.clearRect(0, 0, innerWidth, innerHeight);
+    x.lineWidth = 1.5; x.lineJoin = 'round'; x.shadowColor = '#4f8dff'; x.shadowBlur = 8;
+    for (let i = segs.length - 1; i >= 0; i--) {
+      const s = segs[i], k = 1 - (now - s.t) / LIFE;
+      if (k <= 0) { segs.splice(i, 1); continue; }
+      x.strokeStyle = `rgba(96,152,255,${k * 0.85})`;
+      x.beginPath(); x.moveTo(s.a[0], s.a[1]); x.lineTo(s.b[0], s.a[1]); x.lineTo(s.b[0], s.b[1]); x.stroke();
+      x.beginPath(); x.arc(s.b[0], s.b[1], 3, 0, 7); x.stroke();
+    }
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i], k = (now - p.t) / 700;
+      if (k >= 1) { pulses.splice(i, 1); continue; }
+      x.strokeStyle = `rgba(143,184,255,${1 - k})`;
+      x.beginPath(); x.arc(p.x, p.y, 6 + k * 44, 0, 7); x.stroke();
+    }
+    if (segs.length || pulses.length) requestAnimationFrame(draw); else run = false;
+  }
+}
+</script>
