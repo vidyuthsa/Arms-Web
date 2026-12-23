@@ -4,7 +4,6 @@ html{scroll-behavior:smooth;background:#000}
 body{background:var(--bg);color:var(--fg);font-family:var(--mono)}
 a{color:inherit;text-decoration:none}
 ::selection{background:#2352c8;color:#fff}
-@media (pointer:fine){html.arm,html.arm *{cursor:none!important}}
 .grid-bg{background:linear-gradient(#ffffff09 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,#ffffff09 1px,transparent 1px) 0 0/64px 64px}
 .hov{position:relative}
 .hov::after{content:'';position:absolute;left:0;bottom:-6px;height:1px;width:100%;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s}
@@ -13,3 +12,10 @@ a{color:inherit;text-decoration:none}
 .rv{opacity:0;transform:translateY(30px);transition:opacity .9s,transform .9s}
 .rv.in{opacity:1;transform:none}
 .star{filter:drop-shadow(0 0 6px #4f8dff)}
+
+.grid-bg{position:relative}
+.grid-bg::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#4f8dff55 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,#4f8dff55 1px,transparent 1px) 0 0/64px 64px;-webkit-mask:radial-gradient(240px circle at var(--mx,-999px) var(--my,-999px),#000,transparent);mask:radial-gradient(240px circle at var(--mx,-999px) var(--my,-999px),#000,transparent)}
+.brand:hover .star{animation:starglow 1s ease-in-out infinite}
+.brand:hover .arc{animation:arcglow 1s ease-in-out infinite}
+@keyframes starglow{0%,100%{filter:drop-shadow(0 0 6px #4f8dff)}50%{filter:drop-shadow(0 0 18px #cfe0ff) drop-shadow(0 0 5px #fff)}}
+@keyframes arcglow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.8) drop-shadow(0 0 8px #4f8dff)}}
