@@ -5,7 +5,7 @@ const rules = Array.from({ length: 6 }, (_, n) => ({ n: String(n + 1).padStart(2
 <section class="rules grid-bg" id="rules" data-label="Rules">
   <h2 class="outline">RULES</h2>
   <ol>
-    {rules.map((r) => <li class="rv"><b>{r.n}</b><span>{r.t}</span></li>)}
+    {rules.map((r) => <li class="rv sig"><b>{r.n}</b><span>{r.t}</span></li>)}
   </ol>
 </section>
 
