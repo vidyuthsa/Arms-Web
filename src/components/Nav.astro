@@ -19,8 +19,12 @@ const ticks = Array.from({ length: 14 });
 .brand:hover{filter:drop-shadow(0 0 10px #4f8dff)}
 nav{display:flex;gap:4rem;font-size:1rem;letter-spacing:.14em}
 .btns{display:flex;gap:14px;justify-self:end}
-.pill{border:1px solid var(--fg);border-radius:999px;padding:16px 36px;font-size:.85rem;letter-spacing:.06em;transition:background .3s,color .3s}
-.pill:hover{background:var(--fg);color:#000}
+.pill{position:relative;border:1px solid var(--fg);border-radius:999px;padding:16px 36px;font-size:.85rem;letter-spacing:.06em;background:linear-gradient(var(--blue),var(--blue)) no-repeat left/0 100%;transition:background-size .35s,box-shadow .35s,border-color .35s}
+.pill::before,.pill::after{content:'';position:absolute;width:9px;height:9px;border:1px solid #8fb8ff;opacity:0;transition:opacity .3s,transform .3s}
+.pill::before{top:-7px;left:-7px;border-right:0;border-bottom:0;transform:translate(5px,5px)}
+.pill::after{bottom:-7px;right:-7px;border-left:0;border-top:0;transform:translate(-5px,-5px)}
+.pill:hover{background-size:100% 100%;border-color:var(--blue);box-shadow:0 0 20px #3b82f666}
+.pill:hover::before,.pill:hover::after{opacity:1;transform:none}
 .rail{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:14px;opacity:0;transition:opacity 1s}
 :global(body.ready) .rail{opacity:1}
 .rail i{display:block;height:1px;width:10px;background:var(--fg);opacity:.6}
