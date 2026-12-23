@@ -2,7 +2,7 @@
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/rajdhani/700.css';
 import '../styles/global.css';
-import Cursor from '../components/Cursor.astro';
+import Fx from '../components/Fx.astro';
 const { title = 'ARMS | IEEE RAS SCT SBC' } = Astro.props;
 ---
 <html lang="en">
@@ -14,6 +14,6 @@ const { title = 'ARMS | IEEE RAS SCT SBC' } = Astro.props;
   </head>
   <body>
     <slot />
-    <Cursor />
+    <Fx />
   </body>
 </html>
