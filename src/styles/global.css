@@ -14,8 +14,14 @@ a{color:inherit;text-decoration:none}
 .star{filter:drop-shadow(0 0 6px #4f8dff)}
 
 .grid-bg{position:relative}
-.grid-bg::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#4f8dff55 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,#4f8dff55 1px,transparent 1px) 0 0/64px 64px;-webkit-mask:radial-gradient(240px circle at var(--mx,-999px) var(--my,-999px),#000,transparent);mask:radial-gradient(240px circle at var(--mx,-999px) var(--my,-999px),#000,transparent)}
 .brand:hover .star{animation:starglow 1s ease-in-out infinite}
 .brand:hover .arc{animation:arcglow 1s ease-in-out infinite}
 @keyframes starglow{0%,100%{filter:drop-shadow(0 0 6px #4f8dff)}50%{filter:drop-shadow(0 0 18px #cfe0ff) drop-shadow(0 0 5px #fff)}}
 @keyframes arcglow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.8) drop-shadow(0 0 8px #4f8dff)}}
+
+/* Signal pulse: a light runs around the border of the hovered element (add class "sig") */
+@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+.sig{position:relative}
+.sig::before{content:'';position:absolute;inset:-1px;padding:1px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:conic-gradient(from var(--a),transparent 0 75%,#6fa3ff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.sig:hover::before{opacity:1;animation:sigspin 1.6s linear infinite}
+@keyframes sigspin{to{--a:360deg}}
