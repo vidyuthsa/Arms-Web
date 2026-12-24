@@ -41,10 +41,10 @@ const toEmail = (v) => { v = v.trim().toLowerCase(); return v.includes('@') ? v 
 async function go() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;
-  const { data: p } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
+  const { data: p, error } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
   if (!p) {
     await supabase.auth.signOut();
-    msg.textContent = 'This account has no team profile yet. Please contact an organiser.';
+    msg.textContent = error && error.code !== 'PGRST116' ? 'Could not read your profile: ' + error.message : 'This account has no team profile yet. Please contact an organiser.';
     return;
   }
   location.href = homeFor(p.role);
