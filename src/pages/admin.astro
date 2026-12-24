@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Logo from '../components/Logo.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Layout title="Admin | ARMS">
+  <header class="bar"><a href={`${base}/`} class="mini"><Logo uid="m" word="arc" /></a><button class="btn" id="out">Sign out</button></header>
+  <main class="app grid-bg" id="app" hidden>
+    <p class="lbl">Volunteer panel</p>
+    <h1 class="outline">ADMIN</h1>
+    <p class="lbl gap">Teams registered</p>
+    <p class="stat" id="teams">0</p>
+    <p class="lbl gap">Quest approval, orders and stock are coming next.</p>
+  </main>
+</Layout>
+
+<script>
+import { requireRole, signOut, supabase } from '../lib/auth.js';
+document.getElementById('out').addEventListener('click', signOut);
+(async () => {
+  const me = await requireRole('admin');
+  if (!me) return;
+  const { count } = await supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'team');
+  document.getElementById('teams').textContent = count ?? 0;
+  document.getElementById('app').hidden = false;
+})();
+</script>
