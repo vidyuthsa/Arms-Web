@@ -1,6 +1,11 @@
 import { supabase } from './supabase.js';
 export { supabase };
 
+// Supabase logins need an email, so a username "team01" is signed in as team01@arms.team.
+// (Anything typed with an @ is used as a full email as-is.)
+export const DOMAIN = 'arms.team';
+export const toEmail = (u) => { u = u.trim().toLowerCase(); return u.includes('@') ? u : `${u}@${DOMAIN}`; };
+
 export const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const homeFor = (role) => `${base}/${role === 'admin' ? 'admin' : 'dashboard'}/`;
 
