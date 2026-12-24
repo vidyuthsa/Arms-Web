@@ -33,10 +33,8 @@ input:focus{border-color:var(--blue)}
 </style>
 
 <script>
-import { supabase, homeFor } from '../lib/auth.js';
+import { supabase, homeFor, toEmail } from '../lib/auth.js';
 const msg = document.getElementById('msg');
-// Usernames are stored as hidden emails (username@arms.team). Typing a full email also works.
-const toEmail = (v) => { v = v.trim().toLowerCase(); return v.includes('@') ? v : v + '@arms.team'; };
 
 async function go() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -58,7 +56,7 @@ document.getElementById('f').addEventListener('submit', async (e) => {
     email: toEmail((document.getElementById('email') as HTMLInputElement).value),
     password: (document.getElementById('pw') as HTMLInputElement).value,
   });
-  if (error) { msg.textContent = 'Wrong email or password.'; return; }
+  if (error) { msg.textContent = 'Wrong username or password.'; return; }
   go();
 });
 </script>
