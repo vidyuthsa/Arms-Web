@@ -11,6 +11,7 @@ const { title = 'ARMS | IEEE RAS SCT SBC' } = Astro.props;
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#000000" />
     <title>{title}</title>
+    <script is:inline>try{if(sessionStorage.getItem('arms-intro'))document.documentElement.classList.add('seen')}catch(e){}</script>
   </head>
   <body>
     <slot />
