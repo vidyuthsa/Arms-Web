@@ -4,25 +4,87 @@ import Logo from '../components/Logo.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Layout title="Dashboard | ARMS">
-  <header class="bar"><a href={`${base}/`} class="mini"><Logo uid="d" word="arc" /></a><button class="btn" id="out">Sign out</button></header>
+  <header class="bar">
+    <a href={`${base}/`} class="mini"><Logo uid="d" word="arc" /></a>
+    <div class="cr"><span class="lbl">Credits</span><b id="bal">0</b></div>
+    <button class="btn" id="out">Sign out</button>
+  </header>
   <main class="app grid-bg" id="app" hidden>
     <p class="lbl">Team</p>
     <h1 class="outline" id="team"></h1>
-    <p class="lbl gap">Credits</p>
-    <p class="stat" id="bal">0</p>
-    <p class="lbl gap">Quests and the component store are coming next.</p>
+    <nav class="tabs" id="tabs">
+      <button data-t="quests" class="on">Quests</button><button data-t="store">Store</button><button data-t="orders">Orders</button><button data-t="credits">Credits</button>
+    </nav>
+    <p id="msg" role="alert"></p>
+    <section class="tab" id="quests"></section>
+    <section class="tab" id="store" hidden></section>
+    <section class="tab" id="orders" hidden></section>
+    <section class="tab" id="credits" hidden></section>
   </main>
 </Layout>
 
 <script>
 import { requireRole, signOut, supabase } from '../lib/auth.js';
-document.getElementById('out').addEventListener('click', signOut);
+import { $, esc, when, sign, nice, flash, tabs } from '../lib/ui.js';
+
+$('out').addEventListener('click', signOut);
+tabs($('tabs'));
+let me, quests = [], ledger = [], orders = [], comps = [];
+
+async function load() {
+  const [q, l, o, c] = await Promise.all([
+    supabase.from('quests').select('*').order('opens_at'),
+    supabase.from('credit_ledger').select('id,amount,reason,quest_id,created_at,orders(qty,components(name))').eq('team_id', me.user.id).order('created_at'),
+    supabase.from('orders').select('id,qty,cost,status,created_at,components(name)').eq('team_id', me.user.id).order('created_at', { ascending: false }),
+    supabase.from('components').select('*').eq('active', true).order('name'),
+  ]);
+  const bad = [q, l, o, c].find((r) => r.error);
+  if (bad) return flash('Could not load data: ' + bad.error.message);
+  quests = q.data; ledger = l.data; orders = o.data; comps = c.data;
+  render();
+}
+
+function render() {
+  const bal = ledger.reduce((s, x) => s + x.amount, 0);
+  $('bal').textContent = bal;
+  const doneAt = new Map(ledger.filter((x) => x.quest_id).map((x) => [x.quest_id, x.created_at]));
+  const now = Date.now();
+  const status = (q) => new Date(q.opens_at) > now ? 'Opens ' + when(q.opens_at)
+    : q.closes_at && new Date(q.closes_at) < now ? 'Closed' : 'Open now' + (q.closes_at ? ' · closes ' + when(q.closes_at) : '');
+  const card = (q, note) => `<div class="card sig"><div><b>${esc(q.title)}</b>${q.description ? `<p>${esc(q.description)}</p>` : ''}<small>${note}</small></div><span class="cr-badge">+${q.credits} CR</span></div>`;
+  const todo = quests.filter((q) => !doneAt.has(q.id)), done = quests.filter((q) => doneAt.has(q.id));
+  $('quests').innerHTML = '<h3>Upcoming quests</h3>' + (todo.map((q) => card(q, status(q))).join('') || '<p class="lbl">No quests right now.</p>')
+    + '<h3>Completed</h3>' + (done.map((q) => card(q, 'Completed ' + when(doneAt.get(q.id)))).join('') || '<p class="lbl">Nothing completed yet.</p>');
+
+  $('store').innerHTML = comps.map((c) => `<div class="card sig"><div><b>${esc(c.name)}</b>${c.description ? `<p>${esc(c.description)}</p>` : ''}<small>${c.stock > 0 ? c.stock + ' left' : 'Sold out'}</small></div><div class="buy"><span class="cr-badge">${c.price} CR</span>${c.stock > 0 ? `<input type="number" min="1" max="${c.stock}" value="1" aria-label="Quantity"><button class="btn" data-id="${c.id}">Buy</button>` : ''}</div></div>`).join('') || '<p class="lbl">The store is empty for now.</p>';
+
+  $('orders').innerHTML = orders.map((o) => `<div class="card"><div><b>${o.qty} × ${esc(o.components?.name)}</b><small>${when(o.created_at)}</small></div><div class="buy"><span class="cr-badge">${o.cost} CR</span><span class="lbl">${o.status === 'delivered' ? 'Delivered' : 'Pending: collect from a volunteer'}</span></div></div>`).join('') || '<p class="lbl">You have not bought anything yet.</p>';
+
+  let run = 0;
+  const what = (x) => x.quest_id ? 'Quest: ' + (quests.find((q) => q.id === x.quest_id)?.title ?? '') : x.orders ? `Purchase: ${x.orders.qty} × ${x.orders.components?.name ?? ''}` : x.reason;
+  $('credits').innerHTML = ledger.map((x) => ({ ...x, run: (run += x.amount) })).reverse()
+    .map((x) => `<div class="hist"><span>${when(x.created_at)}</span><span>${esc(what(x))}</span><b class="${x.amount > 0 ? 'pos' : 'neg'}">${sign(x.amount)}</b><small>Balance ${x.run}</small></div>`).join('') || '<p class="lbl">No transactions yet.</p>';
+}
+
+$('store').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  const qty = parseInt(b.previousElementSibling.value, 10) || 1;
+  const c = comps.find((x) => x.id == b.dataset.id);
+  if (!confirm(`Buy ${qty} × ${c.name} for ${c.price * qty} credits?`)) return;
+  b.disabled = true;
+  const { error } = await supabase.rpc('buy_component', { p_component: c.id, p_qty: qty });
+  error ? flash(nice(error.message)) : flash('Purchased. Collect it from a volunteer.', true);
+  load();
+});
+
 (async () => {
-  const me = await requireRole('team');
+  me = await requireRole('team');
   if (!me) return;
-  const { data: b } = await supabase.from('team_balances').select('balance').eq('team_id', me.user.id).maybeSingle();
-  document.getElementById('team').textContent = me.team_name;
-  document.getElementById('bal').textContent = b?.balance ?? 0;
-  document.getElementById('app').hidden = false;
+  $('team').textContent = me.team_name;
+  await load();
+  $('app').hidden = false;
+  setInterval(() => !document.hidden && load(), 20000);
+  document.addEventListener('visibilitychange', () => !document.hidden && load());
 })();
 </script>
