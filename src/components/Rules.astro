@@ -1,19 +1,56 @@
 ---
-// Placeholder rules: replace with the real content.
-const rules = Array.from({ length: 6 }, (_, n) => ({ n: String(n + 1).padStart(2, '0'), t: 'Rule content coming soon.' }));
+// Draft rules built from how the event system works. "To be announced" lines are placeholders for the organisers.
+const sections = [
+  { t: 'The basics', r: [
+    'ARMS is a robotic arm hackathon organised by IEEE RAS SCT SBC, part of ARC.',
+    'Only teams selected by the organisers can take part. Each selected team gets one team login.',
+    'Team size, the build brief and the schedule: to be announced.',
+  ] },
+  { t: 'Side quests', r: [
+    'Side quests are short challenges done in person. Each one is listed on your dashboard with its credit reward and the time it opens.',
+    'A volunteer watches you complete the quest and approves it on the spot. The credits are added to your balance straight away.',
+    'Each quest can be completed once per team.',
+    'A quest only counts once a volunteer has approved it.',
+  ] },
+  { t: 'Credits', r: [
+    'Every team starts with the same number of credits.',
+    'Credits are earned by completing side quests and spent in the component store.',
+    'Your balance and every credit transaction are visible on your dashboard at all times.',
+    'If you think a balance is wrong, tell a volunteer. Organisers can correct it, and every correction is recorded.',
+  ] },
+  { t: 'Component store', r: [
+    'Spend credits on components such as ESP boards and servo motors. The store shows what is in stock.',
+    'Stock is limited. Purchases are first come, first served, and an item can sell out.',
+    'A purchase cannot be more than your balance.',
+    'Collect what you buy from a volunteer. Your order shows as pending until it is handed over.',
+  ] },
+  { t: 'Conduct', r: [
+    'Be respectful to other teams, volunteers and organisers.',
+    'Take care of the equipment you receive. Safety rules for electronics and tools: to be announced.',
+  ] },
+];
+const tba = (x) => /to be announced/i.test(x);
 ---
 <section class="rules grid-bg" id="rules" data-label="Rules">
   <h2 class="outline">RULES</h2>
-  <ol>
-    {rules.map((r) => <li class="rv sig"><b>{r.n}</b><span>{r.t}</span></li>)}
-  </ol>
+  {sections.map((s, i) => (
+    <div class="grp rv">
+      <header><b>{String(i + 1).padStart(2, '0')}</b><h3>{s.t}</h3></header>
+      <ol>{s.r.map((x, j) => <li class={tba(x) ? 'sig tba' : 'sig'}><i>{i + 1}.{j + 1}</i><span>{x}</span></li>)}</ol>
+    </div>
+  ))}
 </section>
 
 <style>
 .rules{min-height:100svh;padding:16vh 10vw 12vh}
-ol{list-style:none;padding:0;margin-top:8vh;max-width:900px}
-li{display:flex;gap:2.5rem;padding:1.6rem 0;border-top:1px solid #ffffff2a;font-size:1.05rem;letter-spacing:.04em;transition:padding-left .35s,background .35s,color .35s}
+.grp{max-width:900px;margin-top:7vh}
+header{display:flex;align-items:baseline;gap:1.5rem;margin-bottom:.6rem}
+header b{font-weight:400;color:var(--blue)}
+h3{font:700 1.8rem var(--head);letter-spacing:.12em;text-transform:uppercase}
+ol{list-style:none;padding:0}
+li{display:flex;gap:1.5rem;padding:1.1rem 0;border-top:1px solid #ffffff2a;font-size:1.02rem;line-height:1.55;letter-spacing:.03em;transition:padding-left .35s,background .35s}
 li:last-child{border-bottom:1px solid #ffffff2a}
-li b{font-weight:400;color:var(--blue)}
-li:hover{padding-left:1.5rem;background:radial-gradient(320px circle at var(--mx,0) var(--my,50%),#2352c860,transparent 70%)}
+li i{font-style:normal;color:var(--blue);min-width:2.6rem}
+li.tba{opacity:.55}
+li:hover{padding-left:1.2rem;background:radial-gradient(320px circle at var(--mx,0) var(--my,50%),#2352c860,transparent 70%)}
 </style>
