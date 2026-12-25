@@ -44,6 +44,11 @@ const O = [0, 9, 18];
 .hero-logo .rms>:nth-child(1){transition-delay:.7s}
 .hero-logo .rms>:nth-child(2){transition-delay:.95s}
 .hero-logo .rms>:nth-child(3){transition-delay:1.2s}
+html.seen .intro *{transition:none!important;animation:none!important}
+html.seen .intro .bp,html.seen .intro .msg{opacity:0}
+html.seen .intro .wall,html.seen .intro .hero-logo{opacity:1}
+html.seen .intro .hero-logo .a{transform:none}
+html.seen .intro .hero-logo .rms>*{opacity:1;transform:none}
 .hint{position:absolute;bottom:4vh;width:100%;text-align:center;font-size:.8rem;letter-spacing:.3em;text-transform:uppercase;opacity:0;transition:opacity 1s}
 body.ready .hint{opacity:.6}
 </style>
@@ -63,9 +68,15 @@ const type = () => {
   if (i < txt.length) { i += 0.6; requestAnimationFrame(type); }
 };
 const at = (ms, fn) => setTimeout(fn, quick ? 0 : ms);
-root.style.overflow = 'hidden';
-type();
-at(3000, () => s.classList.add('fill'));
-at(4600, () => s.classList.add('split'));
-at(7000, () => { document.body.classList.add('ready'); root.style.overflow = ''; });
+if (root.classList.contains('seen')) {
+  s.classList.add('fill', 'split');
+  document.body.classList.add('ready');
+} else {
+  try { sessionStorage.setItem('arms-intro', '1'); } catch (e) {}
+  root.style.overflow = 'hidden';
+  type();
+  at(3000, () => s.classList.add('fill'));
+  at(4600, () => s.classList.add('split'));
+  at(7000, () => { document.body.classList.add('ready'); root.style.overflow = ''; });
+}
 </script>
