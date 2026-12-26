@@ -49,14 +49,23 @@ async function go() {
 }
 go();
 
-document.getElementById('f').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  msg.textContent = '';
-  const { error } = await supabase.auth.signInWithPassword({
-    email: toEmail((document.getElementById('email') as HTMLInputElement).value),
-    password: (document.getElementById('pw') as HTMLInputElement).value,
-  });
+let busy = false;
+async function login() {
+  if (busy) return;
+  const user = (document.getElementById('email') as HTMLInputElement).value;
+  const pw = (document.getElementById('pw') as HTMLInputElement).value;
+  if (!user.trim() || !pw) { msg.textContent = 'Enter your username and password.'; return; }
+  busy = true;
+  msg.textContent = 'Logging in…';
+  const { error } = await supabase.auth.signInWithPassword({ email: toEmail(user), password: pw });
+  busy = false;
   if (error) { msg.textContent = 'Wrong username or password.'; return; }
   go();
-});
+}
+const form = document.getElementById('f');
+form.addEventListener('submit', (e) => { e.preventDefault(); login(); });
+// Enter in either box logs in (explicit, so it never depends on browser form quirks)
+form.querySelectorAll('input').forEach((i) => i.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); login(); }
+}));
 </script>
