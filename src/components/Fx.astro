@@ -45,7 +45,7 @@ if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion
       const el = document.createElement('span');
       el.className = 'gear';
       el.innerHTML = gearSvg(8 + ((Math.random() * 5) | 0));
-      el.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px;--t:${(2.2 + Math.random() * 1.6).toFixed(2)}s;--r:${(count++ % 2 ? -1 : 1) * (200 + Math.random() * 260)}deg`;
+      el.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px;--t:${(0.7 + Math.random() * 0.5).toFixed(2)}s;--r:${(count++ % 2 ? -1 : 1) * (120 + Math.random() * 140)}deg`;
       document.body.appendChild(el);
       const o = { x, y, s };
       alive.push(o);
@@ -55,11 +55,11 @@ if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion
   };
   addEventListener('pointermove', (e) => {
     const now = performance.now();
-    if (now - last < 240 || alive.length > 16) return;
+    if (now - last < 110 || alive.length > 13) return;
     last = now;
     spawn(e.clientX, e.clientY);
-    if (Math.random() < 0.5) spawn(e.clientX, e.clientY);
+    if (Math.random() < 0.35) spawn(e.clientX, e.clientY);
   });
-  addEventListener('pointerdown', (e) => { for (let i = 0; i < 4; i++) spawn(e.clientX, e.clientY); });
+  addEventListener('pointerdown', (e) => { for (let i = 0; i < 3; i++) spawn(e.clientX, e.clientY); });
 }
 </script>
