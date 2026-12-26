@@ -1,0 +1,71 @@
+---
+import Logo from './Logo.astro';
+// Same A outline as the logo. Stacked copies with shifting hue form the rainbow edge when the A turns.
+const A = 'M688 690 895 428Q901 420 912 420H1000Q1010 420 1016 428L1206 688Q1212 695 1203 692C1150 650 1090 612 1030 600L958 508Q951 500 944 508L872 600C800 612 735 650 690 692Q683 694 688 690Z';
+const layers = Array.from({ length: 18 }, (_, i) => ({ z: (i - 8.5) * 5, hue: i * 21 }));
+const aboutText = 'Robotic arm hackathon of IEEE RAS SCT SBC'.split(' ');
+const visionText = 'Build. Compete. Create.'.split(' ');
+---
+<section class="scene grid-bg" id="about">
+  <div class="stick">
+    <h2 class="outline ttl" id="tA" aria-label="About">{[...'ABOUT'].map((c) => <span aria-hidden="true">{c}</span>)}</h2>
+    <h2 class="outline ttl r" id="tV" aria-label="Vision">{[...'VISION'].map((c) => <span aria-hidden="true">{c}</span>)}</h2>
+    <div class="stage">
+      <div class="a3d" id="a3d">
+        {layers.map((l) => <svg class="ly" viewBox="670 400 560 310" style={`transform:translateZ(${l.z}px);fill:hsl(${l.hue} 92% 58%)`}><path d={A} /></svg>)}
+        <Logo uid="s" mark class="ly front" />
+      </div>
+    </div>
+    <p class="hl" id="hA">{aboutText.map((w) => <><span class="w">{w}</span>{' '}</>)}</p>
+    <p class="hl l" id="hV">{visionText.map((w) => <><span class="w">{w}</span>{' '}</>)}</p>
+  </div>
+</section>
+
+<style>
+.scene{position:relative;z-index:1;height:320vh;border-top:1px solid #6fa3ff55;box-shadow:0 -40px 90px #000}
+.stick{position:sticky;top:0;height:100svh;overflow:hidden}
+.ttl{position:absolute;top:15vh;margin:0}
+.ttl span{display:inline-block}
+#tA{left:8vw}
+#tV{right:8vw}
+.stage{position:absolute;left:50%;top:54%;width:min(46vw,620px);aspect-ratio:560/310;transform:translate(-50%,-45%);perspective:1400px}
+.a3d{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+.a3d>:global(.ly){position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.a3d>:global(.front){transform:translateZ(52px);filter:drop-shadow(0 0 30px #1b3a9a66)}
+.hl{position:absolute;top:57%;margin:0;max-width:30ch;font:700 clamp(1.7rem,3.2vw,3rem)/1.55 var(--head);letter-spacing:.04em}
+#hA{right:9vw;text-align:right}
+#hV{left:9vw;opacity:0}
+#tV{opacity:0}
+.w{color:#6b7280;padding:0 .3em;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background .3s,color .3s}
+.w.on{background:#2352c8;color:#fff}
+@media (max-width:800px){.hl{top:auto;bottom:7vh;left:6vw!important;right:6vw!important;text-align:left!important}.stage{width:78vw;top:46%}.ttl{top:11vh}}
+</style>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const sec = $('about'), a3d = $('a3d'), lab = document.querySelector('.lab');
+const tA = [...$('tA').children], tV = [...$('tV').children];
+const wA = [...$('hA').querySelectorAll('.w')], wV = [...$('hV').querySelectorAll('.w')];
+const cl = (x) => Math.min(1, Math.max(0, x));
+const ease = (x) => x * x * (3 - 2 * x);
+// Titles draw in letter by letter; words fill with blue one at a time
+const reveal = (ls, p) => ls.forEach((el, i) => { const r = cl(p * ls.length - i); el.style.clipPath = `inset(0 ${((1 - r) * 100).toFixed(1)}% 0 0)`; el.style.opacity = (0.15 + 0.85 * r).toFixed(2); });
+const words = (ws, p) => { const n = Math.round(p * ws.length); ws.forEach((w, i) => w.classList.toggle('on', i < n)); };
+let queued = false;
+function update() {
+  queued = false;
+  const r = sec.getBoundingClientRect();
+  const t = cl(-r.top / (r.height - innerHeight));
+  const k = ease(cl((t - 0.42) / 0.16));            // About -> Vision
+  reveal(tA, cl(t / 0.18));        words(wA, cl((t - 0.1) / 0.28));
+  reveal(tV, cl((t - 0.5) / 0.18)); words(wV, cl((t - 0.6) / 0.25));
+  $('tA').style.opacity = $('hA').style.opacity = 1 - k;
+  $('tV').style.opacity = $('hV').style.opacity = k;
+  a3d.style.transform = `rotateY(${(-62 * k).toFixed(1)}deg) rotateX(${(7 * k).toFixed(1)}deg)`;
+  if (lab) { const mid = innerHeight / 2; if (r.top > mid) lab.textContent = 'Top'; else if (r.bottom > mid) lab.textContent = k > 0.5 ? 'Vision' : 'About'; }
+}
+const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+addEventListener('scroll', queue, { passive: true });
+addEventListener('resize', queue);
+update();
+</script>
