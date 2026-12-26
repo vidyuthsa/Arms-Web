@@ -67,3 +67,10 @@ html.seen .nav,html.seen .rail{transition:none!important}
 .hist small{grid-column:2/-1;opacity:.6}
 .pos{color:#8affb0}.neg{color:#ff8a8a}
 @media (max-width:700px){.hist{grid-template-columns:1fr auto}.hist span:first-child{grid-column:1/-1;opacity:.6}.hist small{grid-column:1/-1}.cr b{font-size:1.6rem}.bar{padding:16px 4vw}.btn{padding:10px 16px}}
+
+/* RGB glow that grows and drifts as you scroll from the hero into About (--p is set by Motion.astro) */
+.rgb{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:calc(.3 + var(--p,0) * .7);background:radial-gradient(36vw 36vw at calc(12% + var(--p,0) * 34%) 88%,#ff2a4d66,transparent 70%),radial-gradient(36vw 36vw at calc(50% + var(--p,0) * 8%) calc(104% - var(--p,0) * 34%),#2aff8a55,transparent 70%),radial-gradient(40vw 40vw at calc(88% - var(--p,0) * 34%) 88%,#2a6bff77,transparent 70%)}
+/* Gears behind the pointer (created by Fx.astro) */
+.gear{position:fixed;z-index:9997;pointer-events:none;opacity:0;filter:drop-shadow(0 0 4px #4f8dff);animation:gear .95s ease-out forwards}
+.gear svg{display:block;width:100%;height:100%}
+@keyframes gear{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(0)}20%{opacity:.85}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1) rotate(var(--r))}}
