@@ -24,3 +24,24 @@ document.querySelectorAll('li').forEach((el) =>
   })
 );
 </script>
+
+<script>
+// Little gears spin up behind the pointer and fade away
+if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+  const teeth = Array.from({ length: 8 }, (_, i) => `<rect x="-1.8" y="-11" width="3.6" height="4" transform="rotate(${i * 45})"/>`).join('');
+  const svg = `<svg viewBox="-12 -12 24 24" fill="none" stroke="#8fb8ff" stroke-width="1.5"><circle r="7.5"/><circle r="2.5"/>${teeth}</svg>`;
+  let lx = -999, ly = -999, n = 0, alive = 0;
+  addEventListener('pointermove', (e) => {
+    if (Math.hypot(e.clientX - lx, e.clientY - ly) < 34 || alive > 16) return;
+    lx = e.clientX; ly = e.clientY;
+    const g = document.createElement('span');
+    const s = 14 + Math.random() * 10;
+    g.className = 'gear';
+    g.innerHTML = svg;
+    g.style.cssText = `left:${lx}px;top:${ly}px;width:${s}px;height:${s}px;--dx:${(Math.random() - 0.5) * 30}px;--dy:${10 + Math.random() * 24}px;--r:${(n++ % 2 ? -1 : 1) * (180 + Math.random() * 180)}deg`;
+    alive++;
+    document.body.appendChild(g);
+    g.addEventListener('animationend', () => { g.remove(); alive--; });
+  });
+}
+</script>
