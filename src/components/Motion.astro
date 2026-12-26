@@ -1,51 +1,32 @@
 <script>
+import { arm, defs } from '../lib/arm.js';
 const svg = document.querySelector('.arms');
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// p = how far you have scrolled through the first screen (0 to 1). It drives the RGB glow and the arm joints.
-let p = 0, running = false;
+// p = how far you have scrolled through the first screen (0 to 1); the arms bend and fade with it
+let p = 0, running = false, frame = null;
 const onScroll = () => { p = Math.min(scrollY / innerHeight, 1); root.style.setProperty('--p', p.toFixed(3)); kick(); };
-
-const part = 'fill="#05070f" stroke="#8fb8ff" stroke-width="2"';
-const bolt = (y, r) => `<circle cx="0" cy="${y}" r="${r}" ${part}/><circle cx="0" cy="${y}" r="${r / 3}" fill="#8fb8ff"/>`;
-const arm = `<g class="arm">
-  <rect x="-70" y="-14" width="140" height="14" rx="3" ${part}/><rect x="-26" y="-70" width="52" height="58" rx="8" ${part}/>
-  <g class="j1">
-    <rect x="-18" y="-330" width="36" height="278" rx="18" ${part}/><rect x="-6" y="-290" width="12" height="130" rx="6" fill="none" stroke="#8fb8ff" stroke-width="1.5"/>${bolt(-70, 20)}
-    <g class="j2">
-      <rect x="-14" y="-552" width="28" height="258" rx="14" ${part}/>${bolt(-312, 20)}
-      <g class="j3">
-        <rect x="-22" y="-564" width="44" height="38" rx="6" ${part}/>${bolt(-538, 12)}
-        <rect class="jl" x="-14" y="-612" width="8" height="52" rx="3" ${part}/><rect class="jr" x="6" y="-612" width="8" height="52" rx="3" ${part}/>
-      </g>
-    </g>
-  </g>
-</g>`;
+function kick() { if (!svg || running || !frame) return; running = true; requestAnimationFrame(frame); }
 
 if (svg) {
-  svg.innerHTML = `<g class="fx"><g transform="translate(250 940) scale(.85)">${arm}</g><g transform="translate(1350 940) scale(-.85 .85)">${arm}</g></g>`;
+  svg.innerHTML = `${defs}<g class="fx"><g transform="translate(230 975) scale(1.2)">${arm}</g><g transform="translate(1370 975) scale(-1.2 1.2)">${arm}</g></g>`;
   const fx = svg.querySelector('.fx');
   const arms = [...svg.querySelectorAll('.arm')];
-  const rot = (el, a, y) => el.setAttribute('transform', `rotate(${a.toFixed(2)} 0 ${y})`);
-  var frame = (t) => {
+  const rot = (el, a, x, y) => el.setAttribute('transform', `rotate(${a.toFixed(2)} ${x} ${y})`);
+  frame = (t) => {
     arms.forEach((g, i) => {
-      const ph = i * 1.7, d = 3 + (Math.sin(t / 900 + ph) + 1) * 4.5;
-      rot(g.querySelector('.j1'), 20 + p * 40 + Math.sin(t / 2300 + ph) * 9, -70);
-      rot(g.querySelector('.j2'), 55 - p * 25 + Math.sin(t / 1700 + ph + 1) * 14, -312);
-      rot(g.querySelector('.j3'), 35 + Math.sin(t / 1300 + ph + 2) * 20, -538);
-      g.querySelector('.jl').setAttribute('transform', `translate(${-d.toFixed(2)} 0)`);
-      g.querySelector('.jr').setAttribute('transform', `translate(${d.toFixed(2)} 0)`);
+      const ph = i * 1.7, q = (c) => g.querySelector(c), grip = Math.sin(t / 900 + ph) * 10 + 2;
+      rot(q('.j1'), 14 + p * 22 + Math.sin(t / 2300 + ph) * 7, 0, -92);
+      rot(q('.j2'), 92 - p * 28 + Math.sin(t / 1700 + ph + 1) * 10, 0, -382);
+      rot(q('.j3'), 58 + Math.sin(t / 1300 + ph + 2) * 14, 0, -632);
+      rot(q('.fl'), grip, -16, -724);
+      rot(q('.fr'), -grip, 16, -724);
     });
-    fx.setAttribute('opacity', ((1 - p * 0.85) * 0.55).toFixed(3));
-    svg.style.transform = `translateY(${(-p * 70).toFixed(1)}px)`;
+    fx.setAttribute('opacity', ((1 - p * 0.85) * 0.6).toFixed(3));
+    svg.style.transform = `translateY(${(-p * 60).toFixed(1)}px)`;
     if (!reduce && p < 1 && !document.hidden) requestAnimationFrame(frame); else running = false;
   };
-}
-function kick() {
-  if (!svg || running) return;
-  running = true;
-  requestAnimationFrame(frame);
 }
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
