@@ -4,17 +4,16 @@ const svg = document.querySelector('.arms');
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// p = how far you have scrolled through the first screen (0 to 1); the arms bend and fade with it
-let p = 0, running = false, frame = null;
-const onScroll = () => { p = Math.min(scrollY / innerHeight, 1); root.style.setProperty('--p', p.toFixed(3)); kick(); };
-function kick() { if (!svg || running || !frame) return; running = true; requestAnimationFrame(frame); }
+// target = scroll position through the first screen (0 to 1); p eases toward it and drives the arms and the RGB glow
+let target = 0, p = 0, running = false, pose = () => {};
+const setP = () => root.style.setProperty('--p', p.toFixed(3));
 
 if (svg) {
   svg.innerHTML = `${defs}<g class="fx"><g transform="translate(230 975) scale(1.2)">${arm}</g><g transform="translate(1370 975) scale(-1.2 1.2)">${arm}</g></g>`;
   const fx = svg.querySelector('.fx');
   const arms = [...svg.querySelectorAll('.arm')];
   const rot = (el, a, x, y) => el.setAttribute('transform', `rotate(${a.toFixed(2)} ${x} ${y})`);
-  frame = (t) => {
+  pose = (t) => {
     arms.forEach((g, i) => {
       const ph = i * 1.7, q = (c) => g.querySelector(c), grip = Math.sin(t / 900 + ph) * 10 + 2;
       rot(q('.j1'), 14 + p * 22 + Math.sin(t / 2300 + ph) * 7, 0, -92);
@@ -25,9 +24,21 @@ if (svg) {
     });
     fx.setAttribute('opacity', ((1 - p * 0.85) * 0.6).toFixed(3));
     svg.style.transform = `translateY(${(-p * 60).toFixed(1)}px)`;
-    if (!reduce && p < 1 && !document.hidden) requestAnimationFrame(frame); else running = false;
   };
 }
+function tick(t) {
+  p += (target - p) * 0.12;
+  if (Math.abs(target - p) < 0.0005) p = target;
+  setP();
+  pose(t);
+  running = !document.hidden && (p < 1 || p !== target);   // keep swaying while the hero is on screen
+  if (running) requestAnimationFrame(tick);
+}
+function kick() {
+  if (reduce) { p = target; setP(); pose(0); return; }
+  if (!running) { running = true; requestAnimationFrame(tick); }
+}
+const onScroll = () => { target = Math.min(scrollY / innerHeight, 1); kick(); };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
 document.addEventListener('visibilitychange', kick);
