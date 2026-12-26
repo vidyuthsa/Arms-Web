@@ -16,13 +16,13 @@ const sections = [
     'Every team starts with the same number of credits.',
     'Credits are earned by completing side quests and spent in the component store.',
     'Your balance and every credit transaction are visible on your dashboard at all times.',
-    'If you think a balance is wrong, tell a volunteer.',
+    'If you think a balance is wrong, tell a volunteer. Organisers can correct it, and every correction is recorded.',
   ] },
   { t: 'Component store', r: [
-    'Spend credits on components. The store shows what is in stock.',
+    'Spend credits on components such as ESP boards and servo motors. The store shows what is in stock.',
     'Stock is limited. Purchases are first come, first served, and an item can sell out.',
     'A purchase cannot be more than your balance.',
-    'Collect what you buy from a volunteer.',
+    'Collect what you buy from a volunteer. Your order shows as pending until it is handed over.',
   ] },
   { t: 'Conduct', r: [
     'Be respectful to other teams, volunteers and organisers.',
@@ -42,7 +42,7 @@ const tba = (x) => /to be announced/i.test(x);
 </section>
 
 <style>
-.rules{min-height:100svh;padding:16vh 10vw 12vh}
+.rules{position:relative;z-index:1;min-height:100svh;padding:16vh 10vw 12vh}
 .grp{max-width:900px;margin-top:7vh}
 header{display:flex;align-items:baseline;gap:1.5rem;margin-bottom:.6rem}
 header b{font-weight:400;color:var(--blue)}
