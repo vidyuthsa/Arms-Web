@@ -17,7 +17,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <button data-t="teams" class="on">Teams</button><button data-t="quests">Quests</button><button data-t="orders">Orders</button><button data-t="store">Store</button><button data-t="history">History</button>
     </nav>
     <p id="msg" role="alert"></p>
-    <section class="tab" id="teams"></section>
+    <section class="tab" id="teams">
+      <form class="card col" id="tf">
+        <b>Add a team</b>
+        <div class="form">
+          <input name="team" placeholder="Team name" required />
+          <input name="user" placeholder="Username (for login)" required autocapitalize="none" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="form">
+          <input name="pw" placeholder="Password (min 6)" required minlength="6" autocomplete="off" />
+          <button class="btn" type="button" id="gen">Generate</button>
+          <button class="btn" type="submit">Add team</button>
+        </div>
+      </form>
+      <div id="newteam"></div>
+      <div id="tlist"></div>
+    </section>
     <section class="tab" id="quests" hidden>
       <form class="card col" id="qf">
         <b>Add a quest</b>
@@ -85,7 +100,7 @@ const bal = (id) => ledger.filter((x) => x.team_id === id).reduce((s, x) => s + 
 const doneBy = (id) => new Set(ledger.filter((x) => x.team_id === id && x.quest_id).map((x) => x.quest_id));
 
 function render() {
-  $('teams').innerHTML = teams.map((t) => {
+  $('tlist').innerHTML = teams.map((t) => {
     const d = doneBy(t.id), open = quests.filter((q) => !d.has(q.id));
     return `<div class="card col sig" data-id="${t.id}"><div class="row"><b>${esc(t.team_name)}</b><span class="cr-badge">${bal(t.id)} CR</span></div>
       <div class="form"><select class="q">${open.map((q) => `<option value="${q.id}">${esc(q.title)} (+${q.credits})</option>`).join('') || '<option value="">All quests completed</option>'}</select><button class="btn" data-a="award">Award</button></div>
@@ -120,6 +135,30 @@ $('teams').addEventListener('click', async (e) => {
   if (!amt || !why) return flash('Enter an amount and a reason.');
   if (!confirm(`Adjust ${who} by ${sign(amt)} credits?\nReason: ${why}`)) return;
   done(await supabase.rpc('adjust_credits', { p_team: id, p_amount: amt, p_reason: why, p_volunteer: v }), 'Balance adjusted.');
+});
+
+$('gen').addEventListener('click', () => {
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789';
+  $('tf').elements.pw.value = Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => a[n % a.length]).join('');
+});
+
+$('tf').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target.elements, btn = e.target.querySelector('[type=submit]');
+  const body = { team_name: f.team.value.trim(), username: f.user.value.trim().toLowerCase(), password: f.pw.value };
+  btn.disabled = true;
+  flash('Creating team…', true);
+  const r = await supabase.functions.invoke('create-team', { body });
+  btn.disabled = false;
+  if (r.error) {
+    let m = r.error.message;
+    try { const j = await r.error.context.json(); m = j.error || j.message || m; } catch (err) {}
+    return flash(/not found|failed to send/i.test(m) ? 'The create-team function is not set up yet (see the setup steps).' : m);
+  }
+  $('newteam').innerHTML = `<div class="card col"><b>Team created. Give them these login details. The password cannot be shown again.</b><p>Team: ${esc(body.team_name)}<br>Username: <b>${esc(body.username)}</b><br>Password: <b>${esc(body.password)}</b></p></div>`;
+  e.target.reset();
+  flash('Team added with its starting credits.', true);
+  load();
 });
 
 $('qf').addEventListener('submit', async (e) => {
