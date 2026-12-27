@@ -26,6 +26,23 @@ document.querySelectorAll('li').forEach((el) =>
 
 // Gears of different sizes pop up around the pointer, keep turning, and slowly fade away
 if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+  // Soft light gradient that glides after the pointer
+  const glow = document.createElement('div');
+  glow.className = 'cglow';
+  document.body.appendChild(glow);
+  let gx = 0, gy = 0, tx = 0, ty = 0, shown = false, gliding = false;
+  const glide = () => {
+    gx += (tx - gx) * 0.18; gy += (ty - gy) * 0.18;
+    glow.style.transform = `translate(${gx - 90}px,${gy - 90}px)`;
+    gliding = Math.abs(tx - gx) + Math.abs(ty - gy) > 0.3;
+    if (gliding) requestAnimationFrame(glide);
+  };
+  addEventListener('pointermove', (e) => {
+    tx = e.clientX; ty = e.clientY;
+    if (!shown) { gx = tx; gy = ty; shown = true; glow.style.opacity = 1; }
+    if (!gliding) { gliding = true; requestAnimationFrame(glide); }
+  });
+  document.documentElement.addEventListener('mouseleave', () => { glow.style.opacity = 0; shown = false; });
   const gearSvg = (teeth) => {
     const a = (2 * Math.PI) / teeth;
     let d = '';
