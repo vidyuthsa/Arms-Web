@@ -89,20 +89,23 @@ vol.value = localStorage.getItem('arms-volunteer') || '';
 vol.addEventListener('input', () => localStorage.setItem('arms-volunteer', vol.value));
 const localNow = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const sure = (first, second) => confirm(first) && confirm(second); // double confirmation
-let teams = [], quests = [], ledger = [], orders = [], comps = [], filter = '', hfilter = '';
+let teams = [], quests = [], ledger = [], orders = [], comps = [], filter = '', hfilter = '', secrets = new Map(), secretsOk = true;
 const openTeams = new Set(), prevBal = new Map();
 
 async function load() {
-  const [t, q, l, o, c] = await Promise.all([
+  const [t, q, l, o, c, s] = await Promise.all([
     supabase.from('profiles').select('id,team_name').eq('role', 'team').order('team_name'),
     supabase.from('quests').select('*').order('opens_at', { ascending: false }),
     supabase.from('credit_ledger').select('id,team_id,amount,reason,quest_id,created_at,volunteer,quests(title),orders(qty,components(name))').order('created_at', { ascending: false }),
     supabase.from('orders').select('id,team_id,qty,cost,status,created_at,components(name)').order('created_at', { ascending: false }),
     supabase.from('components').select('*').order('name'),
+    supabase.from('team_secrets').select('team_id,username,password'),
   ]);
   const bad = [t, q, l, o, c].find((r) => r.error);
   if (bad) return flash('Could not load data: ' + bad.error.message);
   teams = t.data; quests = q.data; ledger = l.data; orders = o.data; comps = c.data;
+  secretsOk = !s.error;
+  secrets = new Map((s.error ? [] : s.data).map((x) => [x.team_id, x]));
   renderTeams(); renderQuests(); renderOrders(); renderStore(); renderHistory();
 }
 
@@ -114,22 +117,31 @@ const done = (r, msg) => { r.error ? flash(nice(r.error.message)) : flash(msg, t
 // Team functions run on the server (they need the secret key)
 async function callFn(body) {
   const r = await supabase.functions.invoke('create-team', { body });
-  if (!r.error) return null;
+  if (!r.error) return { data: r.data };
   let m = r.error.message;
   try { const j = await r.error.context.json(); m = j.error || j.message || m; } catch (e) {}
-  return /not found|failed to send/i.test(m) ? 'The team function is not set up or is out of date. Redeploy create-team in Supabase.' : m;
+  return { error: /not found|failed to send/i.test(m) ? 'The team function is not set up or is out of date. Redeploy create-team in Supabase.' : m };
 }
+const genPw = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; return Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => a[n % a.length]).join(''); };
+const copy = async (text) => { try { await navigator.clipboard.writeText(text); flash('Copied.', true); } catch (e) { flash('Could not copy. Select the text and copy it by hand.'); } };
+const showCreds = (team, user, pw, heading) => { $('newteam').innerHTML = `<div class="card col"><b>${heading}</b><p>Team: ${esc(team)}<br>Username: <b>${esc(user)}</b><br>Password: <b>${esc(pw)}</b></p></div>`; };
 
 // ---------- Teams ----------
 function renderTeams() {
   const q = filter.trim().toLowerCase();
-  const list = teams.filter((t) => t.team_name.toLowerCase().includes(q));
+  const list = teams.filter((t) => `${t.team_name} ${secrets.get(t.id)?.username ?? ''}`.toLowerCase().includes(q));
   $('tlist').innerHTML = list.map((t) => {
-    const d = doneBy(t.id), open = quests.filter((x) => !d.has(x.id));
+    const d = doneBy(t.id), open = quests.filter((x) => !d.has(x.id)), sec = secrets.get(t.id), u = sec?.username ?? 'unknown', hasPw = !!sec?.password;
     return `<details class="card team" data-id="${t.id}"${openTeams.has(t.id) ? ' open' : ''}>
-      <summary><span class="tn">${esc(t.team_name)}</span><span class="credits"><span class="num" data-id="${t.id}"></span><small>CR</small></span></summary>
+      <summary><span class="who"><span class="tn">${esc(t.team_name)}</span><small class="un">login: ${esc(u)}</small></span><span class="credits"><span class="num" data-id="${t.id}"></span><small>CR</small></span></summary>
       <div class="panel">
         <p class="acting">Acting on <b>${esc(t.team_name)}</b></p>
+        <div class="loginbox">
+          <p class="lbl">Login details</p>
+          <p>Username <b>${esc(u)}</b> <button class="btn sm" data-a="copyu">Copy</button></p>
+          <p>Password <b class="pw">${hasPw ? '••••••••' : 'not stored'}</b> ${hasPw ? '<button class="btn sm" data-a="showpw">Show</button><button class="btn sm" data-a="copypw">Copy</button>' : ''}<button class="btn sm" data-a="reset">Reset password</button></p>
+          ${secretsOk ? '' : '<p class="lbl">Run migration 4 in Supabase to turn this on.</p>'}
+        </div>
         <div class="form"><label>Award a quest<select class="q">${open.map((x) => `<option value="${x.id}">${esc(x.title)} (+${x.credits})</option>`).join('') || '<option value="">All quests completed</option>'}</select></label><button class="btn" data-a="award">Award</button></div>
         <div class="form"><label>Credits (+ or -)<input class="amt" type="number" inputmode="numeric"></label><label>Reason (required)<input class="why"></label><button class="btn" data-a="adjust">Adjust</button></div>
         <div class="form"><button class="btn bad" data-a="delete">Delete team</button></div>
@@ -144,14 +156,32 @@ $('tlist').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-a]');
   if (!b) return;
   const card = b.closest('.card'), id = card.dataset.id, who = name(id), v = vol.value.trim();
+  if (b.dataset.a === 'copyu') return copy(secrets.get(id)?.username ?? '');
+  if (b.dataset.a === 'copypw') return copy(secrets.get(id)?.password ?? '');
+  if (b.dataset.a === 'showpw') {
+    const el = card.querySelector('.pw'), on = el.dataset.on === '1';
+    el.textContent = on ? '••••••••' : secrets.get(id).password;
+    el.dataset.on = on ? '0' : '1';
+    b.textContent = on ? 'Show' : 'Hide';
+    return;
+  }
+  if (b.dataset.a === 'reset') {
+    if (!confirm(`Reset the password for "${who}"?\n\nTheir old password stops working straight away.`)) return;
+    const pw = genPw();
+    const { error, data } = await callFn({ action: 'reset', team_id: id, password: pw });
+    if (error) return flash(error);
+    showCreds(who, data.username, pw, 'Password reset. Give the team these new login details.');
+    flash('Password reset.', true);
+    return load();
+  }
   if (b.dataset.a === 'delete') {
     if (!confirm(`Delete team "${who}"?\n\nThis removes their login, credits, purchases and history. It cannot be undone.`)) return;
     const typed = prompt(`Final check. Type the team name exactly to delete it:\n\n${who}`);
     if (typed === null) return;
     if (typed.trim() !== who) return flash('The name did not match. Nothing was deleted.');
-    const err = await callFn({ action: 'delete', team_id: id });
+    const { error } = await callFn({ action: 'delete', team_id: id });
     openTeams.delete(id);
-    err ? flash(err) : flash(`Team "${who}" deleted.`, true);
+    error ? flash(error) : flash(`Team "${who}" deleted.`, true);
     return load();
   }
   if (!v) return flash('Enter your name at the top first.');
@@ -166,20 +196,17 @@ $('tlist').addEventListener('click', async (e) => {
   done(await supabase.rpc('adjust_credits', { p_team: id, p_amount: amt, p_reason: why, p_volunteer: v }), 'Balance adjusted.');
 });
 
-$('gen').addEventListener('click', () => {
-  const a = 'abcdefghjkmnpqrstuvwxyz23456789';
-  $('tf').elements.pw.value = Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => a[n % a.length]).join('');
-});
+$('gen').addEventListener('click', () => { $('tf').elements.pw.value = genPw(); });
 $('tf').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target.elements, btn = e.target.querySelector('[type=submit]');
   const body = { team_name: f.team.value.trim(), username: f.user.value.trim().toLowerCase(), password: f.pw.value };
   btn.disabled = true;
   flash('Creating team…', true);
-  const err = await callFn(body);
+  const { error } = await callFn(body);
   btn.disabled = false;
-  if (err) return flash(err);
-  $('newteam').innerHTML = `<div class="card col"><b>Team created. Give them these login details. The password cannot be shown again.</b><p>Team: ${esc(body.team_name)}<br>Username: <b>${esc(body.username)}</b><br>Password: <b>${esc(body.password)}</b></p></div>`;
+  if (error) return flash(error);
+  showCreds(body.team_name, body.username, body.password, 'Team created. Give them these login details (you can look them up here later).');
   e.target.reset();
   flash('Team added with its starting credits.', true);
   load();
