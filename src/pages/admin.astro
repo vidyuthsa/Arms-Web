@@ -13,63 +13,73 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <p class="lbl">Volunteer panel</p>
     <h1 class="outline">ADMIN</h1>
     <label class="vol">Your name (saved on this phone, recorded with every approval)<input id="vol" placeholder="e.g. Anjali" autocomplete="off" /></label>
-    <nav class="tabs" id="tabs">
+    <nav class="tabs stuck" id="tabs" aria-label="Admin sections">
       <button data-t="teams" class="on">Teams</button><button data-t="quests">Quests</button><button data-t="orders">Orders</button><button data-t="store">Store</button><button data-t="history">History</button>
     </nav>
     <p id="msg" role="alert"></p>
+
     <section class="tab" id="teams">
-      <form class="card col" id="tf">
-        <b>Add a team</b>
-        <div class="form">
-          <input name="team" placeholder="Team name" required />
-          <input name="user" placeholder="Username (for login)" required autocapitalize="none" autocomplete="off" spellcheck="false" />
-        </div>
-        <div class="form">
-          <input name="pw" placeholder="Password (min 6)" required minlength="6" autocomplete="off" />
-          <button class="btn" type="button" id="gen">Generate</button>
-          <button class="btn" type="submit">Add team</button>
-        </div>
-      </form>
+      <div class="tools">
+        <label class="grow">Find a team<input id="tsearch" type="search" placeholder="Start typing a team name" autocomplete="off" /></label>
+        <details class="addbox">
+          <summary class="btn">+ Add team</summary>
+          <form class="card col" id="tf">
+            <div class="form">
+              <label>Team name<input name="team" required /></label>
+              <label>Username (for login)<input name="user" required autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
+            </div>
+            <div class="form">
+              <label>Password (min 6)<input name="pw" required minlength="6" autocomplete="off" /></label>
+              <button class="btn" type="button" id="gen">Generate</button>
+              <button class="btn" type="submit">Create team</button>
+            </div>
+          </form>
+        </details>
+      </div>
       <div id="newteam"></div>
       <div id="tlist"></div>
     </section>
+
     <section class="tab" id="quests" hidden>
-      <form class="card col" id="qf">
-        <b>Add a quest</b>
-        <div class="form">
-          <input name="title" placeholder="Title" required />
-          <input name="credits" type="number" min="1" placeholder="Credits" required />
-        </div>
-        <input name="description" placeholder="Description (optional)" />
-        <div class="form">
-          <label>Opens<input name="opens" type="datetime-local" required /></label>
-          <label>Closes (optional)<input name="closes" type="datetime-local" /></label>
-          <button class="btn" type="submit">Add</button>
-        </div>
-      </form>
+      <div class="tools">
+        <details class="addbox">
+          <summary class="btn">+ Add quest</summary>
+          <form class="card col" id="qf">
+            <div class="form"><label>Title<input name="title" required /></label><label>Credits<input name="credits" type="number" min="1" required /></label></div>
+            <label>Description (optional)<input name="description" /></label>
+            <div class="form"><label>Opens<input name="opens" type="datetime-local" required /></label><label>Closes (optional)<input name="closes" type="datetime-local" /></label><button class="btn" type="submit">Add quest</button></div>
+          </form>
+        </details>
+      </div>
       <div id="qlist"></div>
     </section>
+
     <section class="tab" id="orders" hidden></section>
+
     <section class="tab" id="store" hidden>
-      <form class="card col" id="cf">
-        <b>Add a component</b>
-        <div class="form">
-          <input name="name" placeholder="Name (e.g. ESP32)" required />
-          <input name="price" type="number" min="0" placeholder="Price (CR)" required />
-          <input name="stock" type="number" min="0" placeholder="Stock" required />
-        </div>
-        <input name="description" placeholder="Description (optional)" />
-        <div class="form"><button class="btn" type="submit">Add</button></div>
-      </form>
+      <div class="tools">
+        <details class="addbox">
+          <summary class="btn">+ Add component</summary>
+          <form class="card col" id="cf">
+            <div class="form"><label>Name<input name="name" required /></label><label>Price (CR)<input name="price" type="number" min="0" required /></label><label>Stock<input name="stock" type="number" min="0" required /></label></div>
+            <label>Description (optional)<input name="description" /></label>
+            <div class="form"><button class="btn" type="submit">Add component</button></div>
+          </form>
+        </details>
+      </div>
       <div id="clist"></div>
     </section>
-    <section class="tab" id="history" hidden></section>
+
+    <section class="tab" id="history" hidden>
+      <div class="tools"><label class="grow">Filter history<input id="hsearch" type="search" placeholder="Team, quest, item or volunteer" autocomplete="off" /></label></div>
+      <div id="hlist"></div>
+    </section>
   </main>
 </Layout>
 
 <script>
 import { requireRole, signOut, supabase } from '../lib/auth.js';
-import { $, esc, when, sign, nice, flash, tabs } from '../lib/ui.js';
+import { $, esc, when, sign, nice, flash, tabs, slot } from '../lib/ui.js';
 
 $('out').addEventListener('click', signOut);
 $('refresh').addEventListener('click', () => load());
@@ -78,8 +88,9 @@ const vol = $('vol');
 vol.value = localStorage.getItem('arms-volunteer') || '';
 vol.addEventListener('input', () => localStorage.setItem('arms-volunteer', vol.value));
 const localNow = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const resetForms = () => { $('qf').reset(); $('cf').reset(); $('qf').elements.opens.value = localNow(); };
-let teams = [], quests = [], ledger = [], orders = [], comps = [];
+const sure = (first, second) => confirm(first) && confirm(second); // double confirmation
+let teams = [], quests = [], ledger = [], orders = [], comps = [], filter = '', hfilter = '';
+const openTeams = new Set(), prevBal = new Map();
 
 async function load() {
   const [t, q, l, o, c] = await Promise.all([
@@ -92,39 +103,57 @@ async function load() {
   const bad = [t, q, l, o, c].find((r) => r.error);
   if (bad) return flash('Could not load data: ' + bad.error.message);
   teams = t.data; quests = q.data; ledger = l.data; orders = o.data; comps = c.data;
-  render();
+  renderTeams(); renderQuests(); renderOrders(); renderStore(); renderHistory();
 }
 
-const name = (id) => teams.find((t) => t.id === id)?.team_name ?? 'Unknown team';
+const name = (id) => teams.find((t) => t.id === id)?.team_name ?? 'Deleted team';
 const bal = (id) => ledger.filter((x) => x.team_id === id).reduce((s, x) => s + x.amount, 0);
 const doneBy = (id) => new Set(ledger.filter((x) => x.team_id === id && x.quest_id).map((x) => x.quest_id));
-
-function render() {
-  $('tlist').innerHTML = teams.map((t) => {
-    const d = doneBy(t.id), open = quests.filter((q) => !d.has(q.id));
-    return `<div class="card col sig" data-id="${t.id}"><div class="row"><b>${esc(t.team_name)}</b><span class="cr-badge">${bal(t.id)} CR</span></div>
-      <div class="form"><select class="q">${open.map((q) => `<option value="${q.id}">${esc(q.title)} (+${q.credits})</option>`).join('') || '<option value="">All quests completed</option>'}</select><button class="btn" data-a="award">Award</button></div>
-      <div class="form"><input class="amt" type="number" placeholder="± credits"><input class="why" placeholder="Reason (required)"><button class="btn" data-a="adjust">Adjust</button></div></div>`;
-  }).join('') || '<p class="lbl">No teams yet. Add them in Supabase.</p>';
-
-  $('qlist').innerHTML = quests.map((q) => `<div class="card"><div><b>${esc(q.title)}</b>${q.description ? `<p>${esc(q.description)}</p>` : ''}<small>Opens ${when(q.opens_at)}${q.closes_at ? ' · closes ' + when(q.closes_at) : ''} · done by ${new Set(ledger.filter((x) => x.quest_id === q.id).map((x) => x.team_id)).size} teams</small></div><span class="cr-badge">+${q.credits} CR</span></div>`).join('') || '<p class="lbl">No quests yet.</p>';
-
-  const row = (o) => `<div class="card"><div><b>${esc(name(o.team_id))}: ${o.qty} × ${esc(o.components?.name)}</b><small>${when(o.created_at)} · ${o.cost} CR</small></div>${o.status === 'pending' ? `<button class="btn" data-id="${o.id}">Mark delivered</button>` : '<span class="lbl">Delivered</span>'}</div>`;
-  const pend = orders.filter((o) => o.status === 'pending'), sent = orders.filter((o) => o.status !== 'pending');
-  $('orders').innerHTML = '<h3>To hand over</h3>' + (pend.map(row).join('') || '<p class="lbl">No pending orders.</p>') + '<h3>Delivered</h3>' + (sent.map(row).join('') || '<p class="lbl">None yet.</p>');
-
-  $('clist').innerHTML = comps.map((c) => `<div class="card col" data-id="${c.id}"><div class="row"><b>${esc(c.name)}</b></div><div class="form"><label>Price (CR)<input class="pr" type="number" min="0" value="${c.price}"></label><label>Stock<input class="st" type="number" min="0" value="${c.stock}"></label><button class="btn" data-id="${c.id}">Save</button></div></div>`).join('') || '<p class="lbl">No components yet.</p>';
-
-  const what = (x) => x.quests ? 'Quest: ' + x.quests.title : x.orders ? `Purchase: ${x.orders.qty} × ${x.orders.components?.name ?? ''}` : x.reason;
-  $('history').innerHTML = ledger.map((x) => `<div class="hist"><span>${when(x.created_at)}</span><span><b>${esc(name(x.team_id))}</b>: ${esc(what(x))}</span><b class="${x.amount > 0 ? 'pos' : 'neg'}">${sign(x.amount)}</b>${x.volunteer ? `<small>by ${esc(x.volunteer)}</small>` : ''}</div>`).join('') || '<p class="lbl">No activity yet.</p>';
-}
-
 const done = (r, msg) => { r.error ? flash(nice(r.error.message)) : flash(msg, true); load(); };
 
-$('teams').addEventListener('click', async (e) => {
+// Team functions run on the server (they need the secret key)
+async function callFn(body) {
+  const r = await supabase.functions.invoke('create-team', { body });
+  if (!r.error) return null;
+  let m = r.error.message;
+  try { const j = await r.error.context.json(); m = j.error || j.message || m; } catch (e) {}
+  return /not found|failed to send/i.test(m) ? 'The team function is not set up or is out of date. Redeploy create-team in Supabase.' : m;
+}
+
+// ---------- Teams ----------
+function renderTeams() {
+  const q = filter.trim().toLowerCase();
+  const list = teams.filter((t) => t.team_name.toLowerCase().includes(q));
+  $('tlist').innerHTML = list.map((t) => {
+    const d = doneBy(t.id), open = quests.filter((x) => !d.has(x.id));
+    return `<details class="card team" data-id="${t.id}"${openTeams.has(t.id) ? ' open' : ''}>
+      <summary><span class="tn">${esc(t.team_name)}</span><span class="credits"><span class="num" data-id="${t.id}"></span><small>CR</small></span></summary>
+      <div class="panel">
+        <p class="acting">Acting on <b>${esc(t.team_name)}</b></p>
+        <div class="form"><label>Award a quest<select class="q">${open.map((x) => `<option value="${x.id}">${esc(x.title)} (+${x.credits})</option>`).join('') || '<option value="">All quests completed</option>'}</select></label><button class="btn" data-a="award">Award</button></div>
+        <div class="form"><label>Credits (+ or -)<input class="amt" type="number" inputmode="numeric"></label><label>Reason (required)<input class="why"></label><button class="btn" data-a="adjust">Adjust</button></div>
+        <div class="form"><button class="btn bad" data-a="delete">Delete team</button></div>
+      </div></details>`;
+  }).join('') || `<p class="lbl">${teams.length ? 'No team matches that search.' : 'No teams yet. Use + Add team.'}</p>`;
+  document.querySelectorAll('#tlist .num').forEach((el) => { const v = bal(el.dataset.id); slot(el, v, prevBal.get(el.dataset.id)); prevBal.set(el.dataset.id, v); });
+}
+$('tsearch').addEventListener('input', (e) => { filter = e.target.value; renderTeams(); });
+$('tlist').addEventListener('toggle', (e) => { const id = e.target.dataset?.id; if (id) e.target.open ? openTeams.add(id) : openTeams.delete(id); }, true);
+
+$('tlist').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-a]');
   if (!b) return;
   const card = b.closest('.card'), id = card.dataset.id, who = name(id), v = vol.value.trim();
+  if (b.dataset.a === 'delete') {
+    if (!confirm(`Delete team "${who}"?\n\nThis removes their login, credits, purchases and history. It cannot be undone.`)) return;
+    const typed = prompt(`Final check. Type the team name exactly to delete it:\n\n${who}`);
+    if (typed === null) return;
+    if (typed.trim() !== who) return flash('The name did not match. Nothing was deleted.');
+    const err = await callFn({ action: 'delete', team_id: id });
+    openTeams.delete(id);
+    err ? flash(err) : flash(`Team "${who}" deleted.`, true);
+    return load();
+  }
   if (!v) return flash('Enter your name at the top first.');
   if (b.dataset.a === 'award') {
     const q = quests.find((x) => x.id == card.querySelector('.q').value);
@@ -141,58 +170,89 @@ $('gen').addEventListener('click', () => {
   const a = 'abcdefghjkmnpqrstuvwxyz23456789';
   $('tf').elements.pw.value = Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => a[n % a.length]).join('');
 });
-
 $('tf').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target.elements, btn = e.target.querySelector('[type=submit]');
   const body = { team_name: f.team.value.trim(), username: f.user.value.trim().toLowerCase(), password: f.pw.value };
   btn.disabled = true;
   flash('Creating team…', true);
-  const r = await supabase.functions.invoke('create-team', { body });
+  const err = await callFn(body);
   btn.disabled = false;
-  if (r.error) {
-    let m = r.error.message;
-    try { const j = await r.error.context.json(); m = j.error || j.message || m; } catch (err) {}
-    return flash(/not found|failed to send/i.test(m) ? 'The create-team function is not set up yet (see the setup steps).' : m);
-  }
+  if (err) return flash(err);
   $('newteam').innerHTML = `<div class="card col"><b>Team created. Give them these login details. The password cannot be shown again.</b><p>Team: ${esc(body.team_name)}<br>Username: <b>${esc(body.username)}</b><br>Password: <b>${esc(body.password)}</b></p></div>`;
   e.target.reset();
   flash('Team added with its starting credits.', true);
   load();
 });
 
+// ---------- Quests ----------
+function renderQuests() {
+  $('qlist').innerHTML = quests.map((q) => `<div class="card"><div><b>${esc(q.title)}</b>${q.description ? `<p>${esc(q.description)}</p>` : ''}<small>Opens ${when(q.opens_at)}${q.closes_at ? ' · closes ' + when(q.closes_at) : ''} · done by ${new Set(ledger.filter((x) => x.quest_id === q.id).map((x) => x.team_id)).size} teams</small></div><div class="buy"><span class="cr-badge">+${q.credits} CR</span><button class="btn bad" data-del="${q.id}" aria-label="Delete quest ${esc(q.title)}">Delete</button></div></div>`).join('') || '<p class="lbl">No quests yet.</p>';
+}
 $('qf').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target.elements;
   const r = await supabase.from('quests').insert({ title: f.title.value.trim(), description: f.description.value.trim() || null, credits: +f.credits.value, opens_at: new Date(f.opens.value).toISOString(), closes_at: f.closes.value ? new Date(f.closes.value).toISOString() : null });
-  if (!r.error) resetForms();
+  if (!r.error) { e.target.reset(); f.opens.value = localNow(); }
   done(r, 'Quest added.');
 });
-
-$('cf').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const f = e.target.elements;
-  const r = await supabase.from('components').insert({ name: f.name.value.trim(), description: f.description.value.trim() || null, price: +f.price.value, stock: +f.stock.value });
-  if (!r.error) resetForms();
-  done(r, 'Component added.');
-});
-
-$('clist').addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-id]');
+$('qlist').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-del]');
   if (!b) return;
-  const card = b.closest('.card');
-  done(await supabase.from('components').update({ price: +card.querySelector('.pr').value, stock: +card.querySelector('.st').value }).eq('id', b.dataset.id), 'Saved.');
+  const q = quests.find((x) => x.id == b.dataset.del);
+  if (!sure(`Delete quest "${q.title}"?\n\nTeams that already completed it keep their credits.`, `Last check: delete "${q.title}" for good?`)) return;
+  done(await supabase.from('quests').delete().eq('id', q.id), 'Quest deleted.');
 });
 
+// ---------- Orders ----------
+function renderOrders() {
+  const row = (o) => `<div class="card"><div><b>${esc(name(o.team_id))}: ${o.qty} × ${esc(o.components?.name)}</b><small>${when(o.created_at)} · ${o.cost} CR</small></div>${o.status === 'pending' ? `<button class="btn" data-id="${o.id}">Mark delivered</button>` : '<span class="lbl">Delivered</span>'}</div>`;
+  const pend = orders.filter((o) => o.status === 'pending'), sent = orders.filter((o) => o.status !== 'pending');
+  $('orders').innerHTML = '<h3>To hand over</h3>' + (pend.map(row).join('') || '<p class="lbl">No pending orders.</p>') + '<h3>Delivered</h3>' + (sent.map(row).join('') || '<p class="lbl">None yet.</p>');
+}
 $('orders').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-id]');
   if (b) done(await supabase.from('orders').update({ status: 'delivered' }).eq('id', b.dataset.id), 'Marked as delivered.');
 });
 
+// ---------- Store ----------
+function renderStore() {
+  $('clist').innerHTML = comps.map((c) => `<div class="card col" data-id="${c.id}"><div class="row"><b>${esc(c.name)}${c.active ? '' : '<span class="tag">Hidden</span>'}</b></div><div class="form"><label>Price (CR)<input class="pr" type="number" min="0" value="${c.price}"></label><label>Stock<input class="st" type="number" min="0" value="${c.stock}"></label><button class="btn" data-save="1">Save</button><button class="btn" data-vis="1">${c.active ? 'Hide' : 'Show in store'}</button><button class="btn bad" data-del="1">Delete</button></div></div>`).join('') || '<p class="lbl">No components yet.</p>';
+}
+$('cf').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const r = await supabase.from('components').insert({ name: f.name.value.trim(), description: f.description.value.trim() || null, price: +f.price.value, stock: +f.stock.value });
+  if (!r.error) e.target.reset();
+  done(r, 'Component added.');
+});
+$('clist').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const card = b.closest('.card'), id = card.dataset.id, c = comps.find((x) => x.id == id);
+  if (b.dataset.save) return done(await supabase.from('components').update({ price: +card.querySelector('.pr').value, stock: +card.querySelector('.st').value }).eq('id', id), 'Saved.');
+  if (b.dataset.vis) return done(await supabase.from('components').update({ active: !c.active }).eq('id', id), c.active ? 'Hidden from the store.' : 'Now showing in the store.');
+  if (b.dataset.del) {
+    if (!sure(`Delete "${c.name}" from the store?`, `Last check: delete "${c.name}" for good?`)) return;
+    const r = await supabase.from('components').delete().eq('id', id);
+    if (r.error?.code === '23503') return done(await supabase.from('components').update({ active: false }).eq('id', id), 'Teams have already ordered this, so it was hidden from the store instead.');
+    done(r, 'Item deleted.');
+  }
+});
+
+// ---------- History ----------
+const what = (x) => x.quests ? 'Quest: ' + x.quests.title : x.orders ? `Purchase: ${x.orders.qty} × ${x.orders.components?.name ?? ''}` : x.reason;
+function renderHistory() {
+  const q = hfilter.trim().toLowerCase();
+  const rows = ledger.filter((x) => !q || `${name(x.team_id)} ${what(x)} ${x.volunteer ?? ''}`.toLowerCase().includes(q));
+  $('hlist').innerHTML = rows.map((x) => `<div class="hist"><span>${when(x.created_at)}</span><span><b>${esc(name(x.team_id))}</b>: ${esc(what(x))}</span><b class="${x.amount > 0 ? 'pos' : 'neg'}">${sign(x.amount)}</b>${x.volunteer ? `<small>by ${esc(x.volunteer)}</small>` : ''}</div>`).join('') || '<p class="lbl">Nothing to show.</p>';
+}
+$('hsearch').addEventListener('input', (e) => { hfilter = e.target.value; renderHistory(); });
+
 (async () => {
   const me = await requireRole('admin');
   if (!me) return;
-  resetForms();
+  $('qf').elements.opens.value = localNow();
   await load();
   $('app').hidden = false;
 })();
