@@ -1,0 +1,57 @@
+---
+import Logo from './Logo.astro';
+const lines = ['Robotic arm hackathon', 'of IEEE RAS SCT SBC']; // placeholder wording
+---
+<section class="scene grid-bg" id="about">
+  <div class="stick">
+    <h2 class="outline ttl" id="tA">ABOUT</h2>
+    <div class="mark" id="mark"><Logo uid="s" mark /></div>
+    <p class="hl">{lines.map((l) => <span class="ln">{l}<span class="f" aria-hidden="true">{l}</span></span>)}</p>
+  </div>
+</section>
+
+<style>
+.scene{position:relative;z-index:1;height:200vh}
+.stick{position:sticky;top:0;height:100svh;overflow:hidden}
+.ttl{position:absolute;left:8vw;top:15vh;margin:0;-webkit-mask-image:linear-gradient(90deg,#000 calc(var(--r,0) * 130% - 30%),transparent calc(var(--r,0) * 130%));mask-image:linear-gradient(90deg,#000 calc(var(--r,0) * 130% - 30%),transparent calc(var(--r,0) * 130%))}
+.mark{position:absolute;left:50%;top:54%;width:min(46vw,620px);transform:translate(-50%,-45%) scale(var(--s,.9));opacity:var(--o,0);filter:drop-shadow(0 0 40px #1b3a9a55);will-change:transform,opacity}
+.hl{position:absolute;right:9vw;top:57%;margin:0;font:700 clamp(1.7rem,3.2vw,3rem)/1.4 var(--head);letter-spacing:.04em}
+.ln{position:relative;display:block;width:fit-content;margin:.28em 0 0 auto;padding:.08em .5em;color:#6b7280;white-space:nowrap}
+.f{position:absolute;inset:0;padding:inherit;background:#2352c8;color:#fff;clip-path:inset(0 calc((1 - var(--r,0)) * 100%) 0 0)}
+@media (max-width:800px){.hl{top:auto;bottom:8vh;right:6vw}.mark{width:78vw;top:44%}.ttl{top:11vh}}
+</style>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const sec = $('about'), mark = $('mark'), ttl = $('tA'), lab = document.querySelector('.lab');
+const fills = [...document.querySelectorAll('.ln .f')];
+const quick = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cl = (x) => Math.min(1, Math.max(0, x));
+const ease = (x) => x * x * (3 - 2 * x);
+let cur = 0, tgt = 0, running = false;
+
+// One continuous progress value s (0 to 1) drives everything, and eases toward the scroll position so nothing jumps
+function paint(s) {
+  const a = ease(cl(s / 0.35));
+  mark.style.setProperty('--o', a.toFixed(3));
+  mark.style.setProperty('--s', (0.9 + 0.1 * a).toFixed(3));
+  ttl.style.setProperty('--r', ease(cl((s - 0.2) / 0.35)).toFixed(3));
+  fills.forEach((f, i) => f.style.setProperty('--r', ease(cl((s - (0.45 + i * 0.17)) / 0.2)).toFixed(3)));
+}
+function step() {
+  cur += (tgt - cur) * 0.14;
+  if (Math.abs(tgt - cur) < 0.0005) cur = tgt;
+  paint(cur);
+  running = cur !== tgt;
+  if (running) requestAnimationFrame(step);
+}
+function onScroll() {
+  const r = sec.getBoundingClientRect();
+  tgt = cl((innerHeight - r.top) / r.height);
+  if (lab) lab.textContent = r.top > innerHeight / 2 ? 'Top' : r.bottom > innerHeight / 2 ? 'About' : lab.textContent;
+  if (quick) { cur = tgt; paint(cur); } else if (!running) { running = true; requestAnimationFrame(step); }
+}
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', onScroll);
+onScroll();
+</script>

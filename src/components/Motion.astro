@@ -1,0 +1,21 @@
+<script>
+// Scroll progress through the first screen (0 to 1), eased, exposed as --p for the RGB glow
+const root = document.documentElement;
+const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let target = 0, p = 0, running = false;
+const setP = () => root.style.setProperty('--p', p.toFixed(3));
+function tick() {
+  p += (target - p) * 0.12;
+  if (Math.abs(target - p) < 0.0005) p = target;
+  setP();
+  running = p !== target;
+  if (running) requestAnimationFrame(tick);
+}
+const onScroll = () => {
+  target = Math.min(scrollY / innerHeight, 1);
+  if (reduce) { p = target; setP(); } else if (!running) { running = true; requestAnimationFrame(tick); }
+};
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', onScroll);
+onScroll();
+</script>
