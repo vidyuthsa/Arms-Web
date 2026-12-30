@@ -1,18 +1,21 @@
 <script>
-// Text scramble on links
+// Text scramble on links. It edits the SAME text node (never replaces it), so a click that lands mid-animation still works.
 const g = 'ABCDEFGHJKLMNPRSTUVWXYZ01#/';
 document.querySelectorAll('a.hov').forEach((a) => {
-  const t = a.textContent;
-  let busy = false;
+  const node = [...a.childNodes].find((n) => n.nodeType === 3);
+  if (!node) return;
+  const t = node.data;
+  let timer = 0;
+  const stop = () => { clearInterval(timer); timer = 0; node.data = t; };
   a.addEventListener('pointerenter', () => {
-    if (busy) return;
-    busy = true;
+    if (timer) return;
     let i = 0;
-    const id = setInterval(() => {
-      a.textContent = [...t].map((c, k) => (k < i || c === ' ' ? c : g[(Math.random() * g.length) | 0])).join('');
-      if (i++ >= t.length) { a.textContent = t; busy = false; clearInterval(id); }
+    timer = setInterval(() => {
+      node.data = [...t].map((c, k) => (k < i || c === ' ' ? c : g[(Math.random() * g.length) | 0])).join('');
+      if (i++ >= t.length) stop();
     }, 40);
   });
+  a.addEventListener('pointerdown', stop); // pressing finishes the animation instantly
 });
 
 // Glow that follows the pointer inside a row (contained to that row)
