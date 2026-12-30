@@ -115,3 +115,10 @@ html.seen .nav,html.seen .rail{transition:none!important}
 .acting{margin:1rem 0 0;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 .acting b{color:#8fb8ff}
 .tag{display:inline-block;margin-left:.6rem;padding:2px 8px;border:1px solid #ffffff55;border-radius:999px;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+
+/* Team login details in the admin list */
+.who{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.un{font-size:.75rem;letter-spacing:.1em;opacity:.7}
+.loginbox{margin:1rem 0;padding:.8rem 1rem;border:1px dashed #6fa3ff66;border-radius:4px}
+.loginbox p{margin:.4rem 0;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;font-size:.9rem}
+.app .btn.sm{min-height:38px;padding:8px 18px;font-size:.75rem}
