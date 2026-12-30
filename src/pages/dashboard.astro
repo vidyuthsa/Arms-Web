@@ -25,7 +25,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <script>
 import { requireRole, signOut, supabase } from '../lib/auth.js';
-import { $, esc, when, sign, nice, flash, tabs } from '../lib/ui.js';
+import { $, esc, when, sign, nice, flash, tabs, slot } from '../lib/ui.js';
 
 $('out').addEventListener('click', signOut);
 tabs($('tabs'));
@@ -46,7 +46,7 @@ async function load() {
 
 function render() {
   const bal = ledger.reduce((s, x) => s + x.amount, 0);
-  $('bal').textContent = bal;
+  slot($('bal'), bal);
   const doneAt = new Map(ledger.filter((x) => x.quest_id).map((x) => [x.quest_id, x.created_at]));
   const now = Date.now();
   const status = (q) => new Date(q.opens_at) > now ? 'Opens ' + when(q.opens_at)
