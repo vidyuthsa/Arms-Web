@@ -46,3 +46,12 @@ export function slot(el, value, prev = el.dataset.v == null ? null : +el.dataset
     setTimeout(() => g.remove(), 1500);
   }
 }
+
+// Store view: search, sort and "only what I can afford". In-stock items always come before sold-out ones.
+export function shop(list, { q = '', sort = 'az', afford = false, bal = 0 } = {}) {
+  const t = q.trim().toLowerCase();
+  const cmp = { lo: (a, b) => a.price - b.price, hi: (a, b) => b.price - a.price, az: (a, b) => a.name.localeCompare(b.name) }[sort] ?? ((a, b) => a.name.localeCompare(b.name));
+  return list
+    .filter((c) => (!t || `${c.name} ${c.description ?? ''}`.toLowerCase().includes(t)) && (!afford || c.price <= bal))
+    .sort((a, b) => (b.stock > 0) - (a.stock > 0) || cmp(a, b));
+}
