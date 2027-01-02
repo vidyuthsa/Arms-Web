@@ -63,6 +63,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <form class="card col" id="cf">
             <div class="form"><label>Name<input name="name" required /></label><label>Price (CR)<input name="price" type="number" min="0" required /></label><label>Stock<input name="stock" type="number" min="0" required /></label></div>
             <label>Description (optional)<input name="description" /></label>
+            <label>Photo (optional)<input name="photo" type="file" accept="image/*" /></label>
             <div class="form"><button class="btn" type="submit">Add component</button></div>
           </form>
         </details>
@@ -243,13 +244,47 @@ $('orders').addEventListener('click', async (e) => {
 });
 
 // ---------- Store ----------
+const BUCKET = 'component-photos';
+// Phone photos are big, so shrink them to at most 900 px before uploading
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));
+}
+async function uploadPhoto(file) {
+  try {
+    const blob = await shrink(file);
+    const path = `${crypto.randomUUID()}.jpg`;
+    const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) return { error: /bucket|not found/i.test(error.message) ? 'Photo storage is not set up yet. Run migration 5 in Supabase.' : error.message };
+    return { url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl };
+  } catch (e) { return { error: 'Could not read that image. Try a JPG or PNG.' }; }
+}
+const dropPhoto = (url) => { const path = (url ?? '').split(`/${BUCKET}/`)[1]; if (path) supabase.storage.from(BUCKET).remove([path]); };
+
 function renderStore() {
-  $('clist').innerHTML = comps.map((c) => `<div class="card col" data-id="${c.id}"><div class="row"><b>${esc(c.name)}${c.active ? '' : '<span class="tag">Hidden</span>'}</b></div><div class="form"><label>Price (CR)<input class="pr" type="number" min="0" value="${c.price}"></label><label>Stock<input class="st" type="number" min="0" value="${c.stock}"></label><button class="btn" data-save="1">Save</button><button class="btn" data-vis="1">${c.active ? 'Hide' : 'Show in store'}</button><button class="btn bad" data-del="1">Delete</button></div></div>`).join('') || '<p class="lbl">No components yet.</p>';
+  $('clist').innerHTML = comps.map((c) => `<div class="card col" data-id="${c.id}">
+    <div class="row"><div class="cname"><span class="thumb">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : 'No photo'}</span><b>${esc(c.name)}${c.active ? '' : '<span class="tag">Hidden</span>'}</b></div></div>
+    <div class="form"><label>Price (CR)<input class="pr" type="number" min="0" value="${c.price}"></label><label>Stock<input class="st" type="number" min="0" value="${c.stock}"></label><button class="btn" data-save="1">Save</button><button class="btn" data-vis="1">${c.active ? 'Hide' : 'Show in store'}</button><button class="btn bad" data-del="1">Delete</button></div>
+    <div class="form"><button class="btn sm" data-photo="1">${c.image_url ? 'Change photo' : 'Add photo'}</button>${c.image_url ? '<button class="btn sm" data-rmphoto="1">Remove photo</button>' : ''}<input class="pf" type="file" accept="image/*" hidden></div>
+  </div>`).join('') || '<p class="lbl">No components yet.</p>';
 }
 $('cf').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const f = e.target.elements;
-  const r = await supabase.from('components').insert({ name: f.name.value.trim(), description: f.description.value.trim() || null, price: +f.price.value, stock: +f.stock.value });
+  const f = e.target.elements, btn = e.target.querySelector('[type=submit]'), file = f.photo.files[0];
+  btn.disabled = true;
+  let image_url = null;
+  if (file) {
+    flash('Uploading photo…', true);
+    const up = await uploadPhoto(file);
+    if (up.error) { btn.disabled = false; return flash(up.error); }
+    image_url = up.url;
+  }
+  const r = await supabase.from('components').insert({ name: f.name.value.trim(), description: f.description.value.trim() || null, price: +f.price.value, stock: +f.stock.value, image_url });
+  btn.disabled = false;
   if (!r.error) e.target.reset();
   done(r, 'Component added.');
 });
@@ -259,12 +294,31 @@ $('clist').addEventListener('click', async (e) => {
   const card = b.closest('.card'), id = card.dataset.id, c = comps.find((x) => x.id == id);
   if (b.dataset.save) return done(await supabase.from('components').update({ price: +card.querySelector('.pr').value, stock: +card.querySelector('.st').value }).eq('id', id), 'Saved.');
   if (b.dataset.vis) return done(await supabase.from('components').update({ active: !c.active }).eq('id', id), c.active ? 'Hidden from the store.' : 'Now showing in the store.');
+  if (b.dataset.photo) return card.querySelector('.pf').click();
+  if (b.dataset.rmphoto) {
+    if (!confirm(`Remove the photo of "${c.name}"?`)) return;
+    const r = await supabase.from('components').update({ image_url: null }).eq('id', id);
+    if (!r.error) dropPhoto(c.image_url);
+    return done(r, 'Photo removed.');
+  }
   if (b.dataset.del) {
     if (!sure(`Delete "${c.name}" from the store?`, `Last check: delete "${c.name}" for good?`)) return;
     const r = await supabase.from('components').delete().eq('id', id);
     if (r.error?.code === '23503') return done(await supabase.from('components').update({ active: false }).eq('id', id), 'Teams have already ordered this, so it was hidden from the store instead.');
+    if (!r.error) dropPhoto(c.image_url);
     done(r, 'Item deleted.');
   }
+});
+$('clist').addEventListener('change', async (e) => {
+  const input = e.target.closest('.pf');
+  if (!input || !input.files[0]) return;
+  const id = input.closest('.card').dataset.id, c = comps.find((x) => x.id == id);
+  flash('Uploading photo…', true);
+  const up = await uploadPhoto(input.files[0]);
+  if (up.error) return flash(up.error);
+  const r = await supabase.from('components').update({ image_url: up.url }).eq('id', id);
+  if (!r.error) dropPhoto(c.image_url);
+  done(r, 'Photo saved.');
 });
 
 // ---------- History ----------
