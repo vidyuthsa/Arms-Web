@@ -17,7 +17,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </nav>
     <p id="msg" role="alert"></p>
     <section class="tab" id="quests"></section>
-    <section class="tab" id="store" hidden></section>
+    <section class="tab" id="store" hidden>
+      <div class="tools">
+        <label class="grow">Search components<input id="ssearch" type="search" placeholder="ESP32, servo, sensor…" autocomplete="off" /></label>
+        <label>Sort by<select id="ssort"><option value="az">Name A to Z</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select></label>
+        <label class="chk"><input id="safford" type="checkbox" /> Only what I can afford</label>
+      </div>
+      <div id="sgrid" class="pgrid"></div>
+    </section>
     <section class="tab" id="orders" hidden></section>
     <section class="tab" id="credits" hidden></section>
   </main>
@@ -25,11 +32,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <script>
 import { requireRole, signOut, supabase } from '../lib/auth.js';
-import { $, esc, when, sign, nice, flash, tabs, slot } from '../lib/ui.js';
+import { $, esc, when, sign, nice, flash, tabs, slot, shop } from '../lib/ui.js';
 
 $('out').addEventListener('click', signOut);
 tabs($('tabs'));
-let me, quests = [], ledger = [], orders = [], comps = [];
+let me, quests = [], ledger = [], orders = [], comps = [], balance = 0;
 
 async function load() {
   const [q, l, o, c] = await Promise.all([
@@ -56,7 +63,8 @@ function render() {
   $('quests').innerHTML = '<h3>Upcoming quests</h3>' + (todo.map((q) => card(q, status(q))).join('') || '<p class="lbl">No quests right now.</p>')
     + '<h3>Completed</h3>' + (done.map((q) => card(q, 'Completed ' + when(doneAt.get(q.id)))).join('') || '<p class="lbl">Nothing completed yet.</p>');
 
-  $('store').innerHTML = comps.map((c) => `<div class="card sig"><div><b>${esc(c.name)}</b>${c.description ? `<p>${esc(c.description)}</p>` : ''}<small>${c.stock > 0 ? c.stock + ' left' : 'Sold out'}</small></div><div class="buy"><span class="cr-badge">${c.price} CR</span>${c.stock > 0 ? `<input type="number" min="1" max="${c.stock}" value="1" aria-label="Quantity"><button class="btn" data-id="${c.id}">Buy</button>` : ''}</div></div>`).join('') || '<p class="lbl">The store is empty for now.</p>';
+  balance = bal;
+  renderStore();
 
   $('orders').innerHTML = orders.map((o) => `<div class="card"><div><b>${o.qty} × ${esc(o.components?.name)}</b><small>${when(o.created_at)}</small></div><div class="buy"><span class="cr-badge">${o.cost} CR</span><span class="lbl">${o.status === 'delivered' ? 'Delivered' : 'Pending: collect from a volunteer'}</span></div></div>`).join('') || '<p class="lbl">You have not bought anything yet.</p>';
 
@@ -65,6 +73,19 @@ function render() {
   $('credits').innerHTML = ledger.map((x) => ({ ...x, run: (run += x.amount) })).reverse()
     .map((x) => `<div class="hist"><span>${when(x.created_at)}</span><span>${esc(what(x))}</span><b class="${x.amount > 0 ? 'pos' : 'neg'}">${sign(x.amount)}</b><small>Balance ${x.run}</small></div>`).join('') || '<p class="lbl">No transactions yet.</p>';
 }
+
+const CHIP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>';
+function renderStore() {
+  const list = shop(comps, { q: $('ssearch').value, sort: $('ssort').value, afford: $('safford').checked, bal: balance });
+  $('sgrid').innerHTML = list.map((c) => {
+    const out = c.stock <= 0, need = c.price - balance;
+    const stock = out ? '' : c.stock <= 3 ? `<span class="low">Only ${c.stock} left</span>` : `<span class="instock">${c.stock} in stock</span>`;
+    const buy = out ? '' : `<div class="pbuy"><input type="number" min="1" max="${c.stock}" value="1" aria-label="Quantity for ${esc(c.name)}"><button class="btn" data-id="${c.id}"${need > 0 ? ' disabled' : ''}>${need > 0 ? `Need ${need} more CR` : 'Buy'}</button></div>`;
+    return `<article class="prod sig"><div class="ph">${c.image_url ? `<img src="${esc(c.image_url)}" alt="${esc(c.name)}" loading="lazy">` : `<span class="noimg">${CHIP}</span>`}${out ? '<span class="sold">Sold out</span>' : ''}</div>
+      <div class="pb"><h4>${esc(c.name)}</h4>${c.description ? `<p>${esc(c.description)}</p>` : ''}<div class="pp"><b class="price">${c.price}</b><small>CR</small>${stock}</div>${buy}</div></article>`;
+  }).join('') || `<p class="lbl">${comps.length ? 'Nothing matches that.' : 'The store is empty for now.'}</p>`;
+}
+['ssearch', 'ssort', 'safford'].forEach((id) => $(id).addEventListener('input', renderStore));
 
 $('store').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-id]');
