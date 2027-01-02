@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-const lines = ['Robotic arm hackathon', 'of IEEE RAS SCT SBC']; // placeholder wording
+const lines = ['First ever 30 hour', 'hardware robotic arm hackathon', 'SCTCE · January 16, 17']; // from the poster
 ---
 <section class="scene grid-bg" id="about">
   <div class="stick">
@@ -18,7 +18,7 @@ const lines = ['Robotic arm hackathon', 'of IEEE RAS SCT SBC']; // placeholder w
 .hl{position:absolute;right:9vw;top:57%;margin:0;font:700 clamp(1.7rem,3.2vw,3rem)/1.4 var(--head);letter-spacing:.04em}
 .ln{position:relative;display:block;width:fit-content;margin:.28em 0 0 auto;padding:.08em .5em;color:#6b7280;white-space:nowrap}
 .f{position:absolute;inset:0;padding:inherit;background:#2352c8;color:#fff;clip-path:inset(0 calc((1 - var(--r,0)) * 100%) 0 0)}
-@media (max-width:800px){.hl{top:auto;bottom:8vh;right:6vw}.mark{width:78vw;top:44%}.ttl{top:11vh}}
+@media (max-width:800px){.hl{top:auto;bottom:8vh;right:6vw;max-width:88vw}.ln{white-space:normal}.mark{width:78vw;top:44%}.ttl{top:11vh}}
 </style>
 
 <script>
